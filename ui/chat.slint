@@ -1,0 +1,159 @@
+// Окошко помощника. Стоит сбоку и двигается за шапку, чтобы было видно, как плеер меняется прямо во время разговора.
+import { Choice, Line, Look, Icons, IconButton, Pill, Field } from "kit.slint";
+
+// Готовая просьба.
+component Ask inherits Rectangle {
+    in property <string> text;
+    callback clicked;
+    height: words.preferred-height + 20px; border-radius: Look.r(1.2); background: hit.has-hover ? #ffffff28 : #ffffff14;
+    accessible-role: button; accessible-label: text; accessible-action-default => { clicked(); }
+    words := Text { x: 12px; width: parent.width - 24px; wrap: word-wrap; font-size: 13.5px; color: white; text: root.text; }
+    hit := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+export component Chat inherits Rectangle {
+    in property <bool> open;
+    in property <color> tone;
+    in property <color> ink;
+    in property <color> base;
+    // 0 выбор помощника, 1 его программы нет, 2 нужен ключ или адрес, 3 разговор.
+    in property <int> step;
+    in property <[Choice]> brains;
+    in property <string> name;
+    in property <string> model;
+    in property <string> note;
+    in property <bool> linking;
+    in property <bool> wants-key;
+    in property <bool> wants-address;
+    in property <bool> has-site;
+    in property <bool> busy;
+    in property <string> status;
+    in property <[Line]> lines;
+    in property <length> room-w;
+    in property <length> room-h;
+    callback close();
+    callback pick(int);
+    callback check();
+    callback connect(string, string);
+    callback site();
+    callback change();
+    callback copy();
+    callback models(length, length);
+    callback ask(string);
+    callback stop();
+    public function take-focus() { if step == 3 { say.focus(); } }
+
+    property <float> on: open ? 1 : 0;
+    animate on { duration: Look.ms(260ms); easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+    property <length> left: room-w;
+    property <length> top: 70px;
+    property <length> tall: min(540px, room-h - 24px);
+    property <length> side: self.width - 36px;
+    x: clamp(left, 8px, max(8px, room-w - self.width - 8px)); y: clamp(top, 8px, max(8px, room-h - tall - 8px)) + 16px * (1 - on);
+    width: min(360px, room-w - 16px); height: tall; visible: on > 0; opacity: on; clip: true;
+    border-radius: Look.r(1.6); background: base; border-width: 1px; border-color: #ffffff1c;
+    drop-shadow-blur: 32px; drop-shadow-offset-y: 10px; drop-shadow-color: #00000080;
+    TouchArea { scroll-event(e) => { accept } }
+    TouchArea {
+        y: 0; height: 52px; mouse-cursor: self.pressed ? grabbing : grab;
+        moved => { root.left = root.x + self.mouse-x - self.pressed-x; root.top = root.y + self.mouse-y - self.pressed-y; }
+    }
+    if step == 1 || step == 2: IconButton { x: 8px; y: 8px; width: 36px; height: 36px; label: @tr("Back"); line: true; icon-size: 15px; icon: Icons.back; clicked => { root.change(); } }
+    head := Text { x: step == 1 || step == 2 ? 48px : 18px; y: step == 3 && model != "" ? 9px : 0px; height: step == 3 && model != "" ? 22px : 52px; width: root.width - self.x - (step == 3 ? 96px : 52px); overflow: elide; vertical-alignment: center; text: step == 0 ? @tr("Assistant") : name; font-size: 17px; font-weight: 700; color: white; }
+    if step == 3 && model != "": Rectangle {
+        x: 18px; y: 29px; width: min(what.preferred-width + 14px, root.width - 120px); height: 18px;
+        what := Text { x: 0; width: parent.width - 14px; text: model; font-size: 12px; color: pickm.has-hover ? white : #ffffffa8; overflow: elide; }
+        Path { x: parent.width - 11px; width: 8px; height: 8px; viewbox-width: 24; viewbox-height: 24; stroke: #ffffffa8; stroke-width: 1.6px; commands: Icons.down; }
+        pickm := TouchArea { mouse-cursor: pointer; clicked => { root.models(self.absolute-position.x + 60px, self.absolute-position.y - 16px); } }
+    }
+    if step == 3: IconButton { x: parent.width - 82px; y: 8px; width: 36px; height: 36px; label: @tr("Another assistant"); line: true; icon-size: 15px; icon: Icons.shuffle; clicked => { root.change(); } }
+    IconButton { x: parent.width - 44px; y: 8px; width: 36px; height: 36px; label: @tr("Close"); line: true; icon-size: 14px; icon: Icons.close; clicked => { root.close(); } }
+
+    if step == 0: Flickable {
+        x: 18px; y: 54px; width: side; height: parent.height - 62px; content-height: all.preferred-height;
+        all := VerticalLayout {
+            width: side; spacing: 6px; alignment: start;
+            Text { wrap: word-wrap; font-size: 14px; color: white; text: @tr("Describe in words what to change, and the assistant will rearrange the player for you. Choose who will help:"); }
+            Rectangle { height: 2px; }
+            for b[i] in brains: Rectangle {
+                height: 50px; border-radius: Look.r(1.1); background: hit.has-hover ? #ffffff26 : #ffffff12;
+                accessible-role: button; accessible-label: b.title; accessible-action-default => { root.pick(i); }
+                Text { x: 14px; y: 7px; width: parent.width - 50px; text: b.title; font-size: 14px; font-weight: 600; color: white; overflow: elide; }
+                Text { x: 14px; y: 27px; width: parent.width - 50px; text: b.note; font-size: 12px; color: #ffffffa8; overflow: elide; }
+                if b.on: Path { x: parent.width - 30px; width: 15px; height: 15px; viewbox-width: 24; viewbox-height: 24; stroke: tone; stroke-width: 2.4px; fill: transparent; commands: Icons.check; }
+                hit := TouchArea { mouse-cursor: pointer; clicked => { root.pick(i); } }
+            }
+            Rectangle { height: 2px; }
+            Text { wrap: word-wrap; font-size: 12.5px; color: #ffffffa8; text: @tr("Using another program with MCP support? Copy the settings and paste them into its configuration file."); }
+            HorizontalLayout { alignment: start; Pill { text: @tr("Copy settings"); clicked => { root.copy(); } } }
+            Rectangle { height: 8px; }
+        }
+    }
+    if step == 1: VerticalLayout {
+        x: 18px; y: 60px; width: side; spacing: 12px; alignment: start;
+        Text { wrap: word-wrap; font-size: 14px; color: white; text: @tr("The app for {} was not found on this computer. Install it, sign in there and click Check.", name); }
+        Text { wrap: word-wrap; font-size: 13px; color: #ffffffb8; text: @tr("The player does not need your password or key: it talks to the installed app."); }
+        HorizontalLayout { spacing: 8px; alignment: start; Pill { strong: true; tone: root.tone; ink: root.ink; text: @tr("Get the app"); clicked => { root.site(); } } Pill { text: @tr("Check"); clicked => { root.check(); } } }
+        if note != "": Text { wrap: word-wrap; font-size: 13px; color: tone; text: note; }
+    }
+    if step == 2: VerticalLayout {
+        x: 18px; y: 60px; width: side; spacing: 12px; alignment: start;
+        Text { wrap: word-wrap; font-size: 14px; color: white; text: wants-address ? @tr("Enter the address of the service and the key, if it needs one.") : wants-key ? @tr("Get a key on the website, copy it and paste it here.") : @tr("Start {} and download any model there. Then click Connect.", name); }
+        if wants-address: where := Field { hint: "https://example.com/v1"; label: @tr("Service address"); accepted(t) => { keep.address = t; } text <=> keep.address; cancelled => { root.close(); } }
+        if wants-key || wants-address: Field { hint: @tr("Key"); secret: true; text <=> keep.key; accepted(t) => { root.connect(keep.address, t); keep.key = ""; } cancelled => { root.close(); } }
+        HorizontalLayout {
+            spacing: 8px; alignment: start;
+            Pill { strong: true; tone: root.tone; ink: root.ink; text: linking ? @tr("Connecting") : @tr("Connect"); clicked => { if !linking { root.connect(keep.address, keep.key); keep.key = ""; } } }
+            if has-site: Pill { text: wants-key ? @tr("Get a key") : @tr("Get the app"); clicked => { root.site(); } }
+        }
+        if note != "": Text { wrap: word-wrap; font-size: 13px; color: tone; text: note; }
+        if wants-key || wants-address: Text { wrap: word-wrap; font-size: 12.5px; color: #ffffffa8; text: @tr("The key is kept in Windows Credential Manager and is sent only to this service."); }
+    }
+    keep := Rectangle { width: 0px; height: 0px; property <string> address; property <string> key; }
+
+    if step == 3: Flickable {
+        x: 18px; y: 54px; width: side; height: parent.height - 54px - entry.height - 26px - (busy ? 30px : 0px);
+        content-height: max(self.height, talk-lines.preferred-height);
+        // Новое сообщение всегда видно.
+        property <length> bottom: self.height - self.content-height;
+        changed bottom => { self.content-y = bottom; }
+        talk-lines := VerticalLayout {
+            width: side; spacing: 10px; alignment: start;
+            if lines.length == 0: VerticalLayout {
+                spacing: 8px; alignment: start;
+                Text { wrap: word-wrap; font-size: 14px; color: white; text: @tr("What should be changed in the player: buttons, colors, keys, background?"); }
+                Text { wrap: word-wrap; font-size: 12.5px; color: #ffffffa8; text: @tr("The assistant changes only the look. It has no access to your account and files."); }
+                Rectangle { height: 4px; }
+                for t in [@tr("Make a night look: darker, calmer, with large covers"), @tr("Add a Sleep button: quieter, and pause in 30 minutes"), @tr("Draw a live background that looks like rain outside the window")]: HorizontalLayout { alignment: start; Ask { width: side; text: t; clicked => { root.ask(t); } } }
+            }
+            for l in lines: HorizontalLayout {
+                alignment: l.me ? end : start;
+                Rectangle {
+                    width: min(side - 30px, words.preferred-width + (l.me ? 24px : 0px)); height: words.preferred-height + (l.me ? 16px : 4px);
+                    border-radius: Look.r(1.2); background: l.me ? #ffffff1c : transparent;
+                    words := Text { x: l.me ? 12px : 0px; y: l.me ? 8px : 2px; width: min(self.preferred-width, side - 30px - (l.me ? 24px : 0px)); wrap: word-wrap; font-size: 14px; color: white; text: l.text; }
+                }
+            }
+        }
+    }
+    if step == 3 && busy: HorizontalLayout {
+        x: 18px; y: entry.y - 34px; width: side; height: 26px; alignment: space-between;
+        Text { text: status; font-size: 13px; color: tone; vertical-alignment: center; }
+        Rectangle { width: 100px; Text { text: @tr("Stop"); font-size: 13px; color: halt.has-hover ? white : #ffffffb0; x: parent.width - self.width; } halt := TouchArea { mouse-cursor: pointer; clicked => { root.stop(); } } }
+    }
+    entry := Rectangle {
+        x: 14px; y: parent.height - self.height - 14px; width: parent.width - 28px; height: clamp(say.preferred-height + 22px, 42px, 118px); clip: true;
+        visible: step == 3; border-radius: Look.r(1.4); background: say.has-focus ? #ffffff24 : #ffffff16;
+        if say.text == "": Text { x: 14px; text: busy ? @tr("Wait for the answer") : @tr("What to change?"); font-size: 14px; color: #ffffffa0; }
+        TouchArea { mouse-cursor: text; clicked => { say.focus(); } }
+        say := TextInput {
+            x: 14px; y: 11px; width: parent.width - 28px; height: parent.height - 22px; single-line: false; wrap: word-wrap;
+            font-size: 14px; color: white; selection-background-color: #ffffff50; selection-foreground-color: white; accessible-role: text-input; accessible-label: @tr("Message to the assistant");
+            key-pressed(e) => {
+                if e.text == Key.Escape { root.close(); return accept; }
+                if e.text == Key.Return && !e.modifiers.shift { if !busy && self.text != "" { root.ask(self.text); self.text = ""; } return accept; }
+                reject
+            }
+        }
+    }
+}

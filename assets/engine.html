@@ -1,0 +1,109 @@
+<!doctype html><meta charset="utf-8">
+<iframe id="a" allow="autoplay; encrypted-media" width="400" height="200"></iframe>
+<iframe id="b" allow="autoplay; encrypted-media" width="400" height="200"></iframe>
+<iframe id="look" allow="encrypted-media" width="400" height="200"></iframe>
+<script src="https://w.soundcloud.com/player/api.js"></script>
+<script>
+// Официальные виджеты: один играет, во втором заранее ждёт следующий трек, третий запасной, читает списки, если API не ответил.
+const send = o => window.ipc.postMessage(JSON.stringify(o));
+const OPTS = { hide_related: true, show_comments: false };
+const EXTRA = '&hide_related=true&show_comments=false';
+const src = (u, extra) => 'https://w.soundcloud.com/player/?url=' + encodeURIComponent(u) + extra;
+const track = s => ({ id: s.id || 0, title: s.title || '', artist: (s.user && s.user.username) || '', by: (s.user && s.user.permalink) || '', avatar: (s.user && s.user.avatar_url) || '',
+                      art: s.artwork_url || (s.user && s.user.avatar_url) || '', link: s.permalink_url || '', wave: s.waveform_url || '', dur: s.duration || 0, snip: s.policy === 'SNIP', blocked: s.policy === 'BLOCK' });
+const slots = [{ id: 'a', link: '' }, { id: 'b', link: '' }];
+let on = 0, lastTick = 0, looker;
+
+// Громкость никогда не меняется скачком: раз в 12 мс текущий уровень подтягивается к нужному.
+// fade отдельно гасит звук перед паузой и поднимает после.
+let target = 13, level = 13, fade = 1, fadeTo = 1, ramp = 0, lastStep = 0;
+const apply = () => slots.forEach(s => s.w && s.w.setVolume(Math.max(0, Math.min(100, level * fade))));
+function glide() {
+  if (ramp) return;
+  lastStep = performance.now();
+  // Шаг считается по часам: если браузер притормозит таймер, звук всё равно доедет вовремя.
+  ramp = setInterval(() => {
+    const n = performance.now(), dt = n - lastStep;
+    lastStep = n;
+    level += (target - level) * (1 - Math.exp(-dt / 70));
+    fade += (fadeTo - fade) * (1 - Math.exp(-dt / 50));
+    if (Math.abs(target - level) < 0.02) level = target;
+    if (Math.abs(fadeTo - fade) < 0.01) fade = fadeTo;
+    apply();
+    if (level === target && fade === fadeTo) { clearInterval(ramp); ramp = 0; }
+  }, 12);
+}
+let pausing = 0, held = false;
+function toggle() {
+  held = false;
+  const s = slots[on];
+  if (!s.w) return;
+  clearTimeout(pausing);
+  if (s.playing && fadeTo === 1) { fadeTo = 0; glide(); pausing = setTimeout(() => s.w.pause(), 210); }
+  else { fadeTo = 1; if (!s.playing) { fade = 0; apply(); s.w.play(); } glide(); }
+}
+
+function fill(slot, link, start) {
+  slot.link = link; slot.ready = false; slot.want = start;
+  const ready = () => {
+    if (slot.link !== link) return;
+    slot.ready = true;
+    apply();
+    if (slot.want && slots[on] === slot) slot.w.play();
+  };
+  if (slot.w) { slot.w.load(link, { ...OPTS, auto_play: start, callback: ready }); return; }
+  const f = document.getElementById(slot.id);
+  f.src = src(link, EXTRA + '&auto_play=' + start);
+  slot.w = SC.Widget(f);
+  const E = SC.Widget.Events, live = fn => d => { if (slots[on] === slot) fn(d); };
+  let first = true;
+  slot.w.bind(E.READY, () => { if (first) { first = false; ready(); } });
+  slot.w.bind(E.PLAY, () => { if (held || slots[on] !== slot) { slot.w.pause(); return; } slot.playing = true; fadeTo = 1; apply(); glide(); send({ t: 'play', link: slot.link }); });
+  slot.w.bind(E.PAUSE, () => { slot.playing = false; if (slots[on] === slot) send({ t: 'pause', link: slot.link }); });
+  slot.w.bind(E.FINISH, () => { slot.playing = false; if (slots[on] === slot) send({ t: 'finish', link: slot.link }); });
+  slot.w.bind(E.ERROR, live(() => send({ t: 'error', link: slot.link })));
+  slot.w.bind(E.PLAY_PROGRESS, live(d => {
+    const n = performance.now();
+    if (n - lastTick < 240) return;
+    lastTick = n;
+    send({ t: 'pos', link: slot.link, pos: d.currentPosition });
+  }));
+}
+
+function play(link) {
+  held = false;
+  clearTimeout(pausing); fadeTo = 1; glide();
+  const cur = slots[on], other = slots[1 - on];
+  if (cur.link === link && cur.ready) { cur.w.seekTo(0); cur.w.play(); return; }
+  if (other.link === link) {
+    if (cur.w) cur.w.pause();
+    cur.want = false;
+    on = 1 - on;
+    other.want = true;
+    if (other.ready) other.w.play();
+    return;
+  }
+  fill(cur, link, true);
+}
+function prepare(link) { const other = slots[1 - on]; if (other.link !== link) fill(other, link, false); }
+
+function lookup(id, link) {
+  let done = false;
+  const finish = o => { if (!done) { done = true; clearTimeout(t); send({ t: 'tracks', id, ...o }); } };
+  const t = setTimeout(() => finish({ ok: false, tracks: [] }), 12000);
+  const ready = () => looker.getSounds(s => finish({ ok: Array.isArray(s), tracks: (s || []).filter(x => x.title).map(track) }));
+  if (looker) { looker.load(link, { ...OPTS, callback: ready }); return; }
+  const f = document.getElementById('look');
+  f.src = src(link, EXTRA);
+  looker = SC.Widget(f);
+  let first = true;
+  looker.bind(SC.Widget.Events.READY, () => { if (first) { first = false; ready(); } });
+}
+
+const now = () => slots[on].w;
+// Пауза без входа: замолчать должны оба проигрывателя, даже тот, что ещё только грузится.
+function pause() { held = true; clearTimeout(pausing); for (const s of slots) { s.want = false; if (s.w) s.w.pause(); } }
+const cmd = { play, prepare, lookup, toggle, pause, seek: ms => now() && now().seekTo(ms),
+              volume: v => { target = v; glide(); }, level: () => send({ t: 'level', level: level * fade }) };
+send({ t: window.SC ? 'ready' : 'offline' });
+</script>

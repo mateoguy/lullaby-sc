@@ -1,0 +1,147 @@
+// Пошаговая табличка: как найти папку Wallpaper Engine. Картинки нарисованы здесь же, поэтому четкие на любом экране и сразу на нужном языке.
+import { Look, IconButton, Pill } from "kit.slint";
+
+component Bit inherits Text { font-size: 11px; color: #ffffffb0; vertical-alignment: center; overflow: elide; }
+
+// Указатель мыши с кругом нажатия.
+component Hand inherits Rectangle {
+    in property <bool> live;
+    width: 26px; height: 26px;
+    Rectangle {
+        property <float> beat: live ? 1 : 0;
+        animate beat { duration: 1100ms; iteration-count: -1; easing: ease-out; }
+        x: -8px; y: -8px; width: 26px; height: 26px; border-radius: 13px; border-width: 2px; border-color: #ffffff; opacity: 0.9 * (1 - beat); transform-scale: 0.4 + beat;
+    }
+    Path { x: 3px; y: 3px; width: 18px; height: 20px; viewbox-width: 18; viewbox-height: 20; fill: white; stroke: #15131d; stroke-width: 1.3px; commands: "M1 1l0 14.500l4-3.600l2.600 6l2.800-1.200l-2.600-5.800h5.700z"; }
+}
+
+component Shot inherits Rectangle {
+    in property <int> step;
+    in property <bool> live;
+    in property <color> tone;
+    border-radius: 12px; background: #15131d; clip: true;
+
+    // 1. Steam, вкладка «Библиотека».
+    if step == 0: Rectangle {
+        Rectangle { y: 0; height: 46px; background: #211e2d; }
+        Bit { x: 16px; y: 0; height: 46px; text: "STEAM"; font-weight: 800; font-size: 13px; color: white; }
+        shop := Bit { x: 74px; y: 0; height: 46px; text: @tr("STORE"); font-weight: 700; }
+        Rectangle { x: lib.x - 11px; y: 9px; width: lib.preferred-width + 22px; height: 28px; border-radius: 7px; background: tone.with-alpha(0.2); border-width: 2px; border-color: tone; }
+        lib := Bit { x: shop.x + shop.preferred-width + 24px; y: 0; height: 46px; text: @tr("LIBRARY"); font-weight: 700; color: white; }
+        Bit { x: lib.x + lib.preferred-width + 24px; y: 0; height: 46px; text: @tr("COMMUNITY"); font-weight: 700; }
+        Rectangle { x: 0; y: 46px; width: 150px; height: parent.height - 46px; background: #1b1926; for r in 6: Rectangle { x: 14px; y: 14px + r * 24px; width: 122px - mod(r * 37, 50) * 1px; height: 9px; border-radius: 4px; background: #ffffff1c; } }
+        for r in 6: Rectangle { x: 168px + mod(r, 3) * 92px; y: 62px + floor(r / 3) * 72px; width: 82px; height: 62px; border-radius: 6px; background: #ffffff12; }
+        Hand { live: root.live; x: lib.x + lib.preferred-width - 12px; y: 26px; }
+    }
+    // 2. Правая кнопка, «Управление», «Просмотреть локальные файлы».
+    if step == 1: Rectangle {
+        Rectangle { x: 0; width: 170px; background: #1b1926; }
+        Rectangle { x: 8px; y: 34px; width: 154px; height: 26px; border-radius: 6px; background: tone.with-alpha(0.25); }
+        for r in 6: Rectangle { visible: r != 1; x: 40px; y: 18px + r * 26px; width: 100px - mod(r * 31, 40) * 1px; height: 8px; border-radius: 4px; background: #ffffff1c; }
+        for r in 6: Rectangle { x: 16px; y: 14px + r * 26px; width: 16px; height: 16px; border-radius: 4px; background: r == 1 ? tone : #ffffff20; }
+        Bit { x: 40px; y: 34px; height: 26px; width: 120px; text: "Wallpaper Engine"; color: white; font-weight: 600; }
+        Rectangle {
+            x: 84px; y: 52px; width: 146px; height: 116px; border-radius: 8px; background: #322e43; drop-shadow-blur: 14px; drop-shadow-color: #000000a0;
+            for t[i] in [@tr("Launch"), @tr("Add to favorites"), @tr("Manage"), @tr("Properties")]: Rectangle { x: 5px; y: 6px + i * 26px; width: 136px; height: 25px; border-radius: 5px; background: i == 2 ? tone.with-alpha(0.32) : transparent; Bit { x: 9px; width: 122px; height: 100%; text: t; color: white; } if i == 2: Bit { x: 120px; height: 100%; text: "›"; font-size: 14px; color: white; } }
+        }
+        Rectangle {
+            x: 233px; y: 104px; width: parent.width - 239px; height: 62px; border-radius: 8px; background: #322e43; drop-shadow-blur: 14px; drop-shadow-color: #000000a0;
+            Rectangle { x: 5px; y: 6px; width: parent.width - 10px; height: 25px; border-radius: 5px; background: tone; Bit { x: 9px; width: parent.width - 14px; height: 100%; text: @tr("Browse local files"); color: #15131d; font-weight: 700; } }
+            Bit { x: 14px; y: 32px; height: 25px; width: parent.width - 20px; text: @tr("Uninstall"); }
+        }
+        Hand { live: root.live; x: parent.width - 60px; y: 120px; }
+    }
+    // 3. Проводник: копируем адрес сверху.
+    if step == 2: Rectangle {
+        Rectangle { y: 0; height: 30px; background: #211e2d; Bit { x: 14px; height: 100%; text: "wallpaper_engine"; color: white; } }
+        Rectangle {
+            x: 14px; y: 40px; width: parent.width - 28px; height: 32px; border-radius: 7px; background: #2b2839; border-width: 2px; border-color: tone;
+            Rectangle { x: 10px; width: path.preferred-width + 6px; height: 19px; background: tone.with-alpha(0.45); }
+            path := Bit { x: 13px; height: 100%; text: "D:\\Steam\\steamapps\\common\\wallpaper_engine"; color: white; font-size: 11.5px; }
+        }
+        for t[i] in ["assets", "bin", "locale", "projects", "ui"]: Rectangle {
+            x: 26px + i * 70px; y: 92px; width: 56px; height: 62px;
+            Path { y: 0; width: 38px; height: 30px; viewbox-width: 38; viewbox-height: 30; fill: #ffcf70; commands: "M0 4 a3 3 0 0 1 3-3 h10 l4 4 h18 a3 3 0 0 1 3 3 v18 a3 3 0 0 1-3 3 h-32 a3 3 0 0 1-3-3z"; }
+            Bit { y: 36px; height: 18px; width: 100%; horizontal-alignment: center; text: t; }
+        }
+        Rectangle { x: parent.width - 100px; y: 80px; width: 82px; height: 26px; border-radius: 6px; background: white; Bit { text: "Ctrl + C"; height: 100%; color: #15131d; font-weight: 700; } }
+        Hand { live: root.live; x: parent.width - 112px; y: 54px; }
+    }
+    // 4. Плеер: вставляем адрес.
+    if step == 3: Rectangle {
+        Bit { x: 22px; y: 16px; height: 24px; text: "Wallpaper Engine"; font-size: 16px; font-weight: 700; color: white; }
+        Rectangle {
+            x: 22px; y: 50px; width: parent.width - 44px; height: 36px; border-radius: 10px; background: #ffffff20; border-width: 2px; border-color: tone;
+            Bit { x: 14px; height: 100%; width: parent.width - 28px; text: "D:\\Steam\\steamapps\\common\\wallpaper_engine"; color: white; font-size: 12px; }
+        }
+        Rectangle { x: 22px; y: 100px; width: go.preferred-width + 30px; height: 32px; border-radius: 16px; background: tone; go := Bit { height: 100%; text: @tr("Connect"); color: #15131d; font-weight: 700; font-size: 12px; } }
+        Rectangle { x: parent.width - 104px; y: 92px; width: 82px; height: 26px; border-radius: 6px; background: white; Bit { text: "Ctrl + V"; height: 100%; color: #15131d; font-weight: 700; } }
+        Hand { live: root.live; x: 22px + go.preferred-width + 8px; y: 116px; }
+    }
+    // 5. Обои в плеере.
+    if step == 4: Rectangle {
+        for c[i] in [#5b4b8a, #2f6f73, #a45a4a, #39507e, #7b4a7a, #4d7a4f]: Rectangle {
+            x: 22px + mod(i, 3) * ((root.width - 34px) / 3); y: 18px + floor(i / 3) * 76px; width: (root.width - 34px) / 3 - 10px; height: 64px; border-radius: 9px;
+            background: @linear-gradient(140deg, c.brighter(45%) 0%, c 45%, c.darker(55%) 100%); border-width: i == 1 ? 3px : 0px; border-color: tone;
+            Path { width: 14px; height: 14px; viewbox-width: 24; viewbox-height: 24; fill: #ffffffd0; commands: "M7 4v16l13-8z"; }
+        }
+        Hand { live: root.live; x: 22px + (root.width - 34px) / 3 + 60px; y: 52px; }
+    }
+}
+
+export component Guide inherits Rectangle {
+    in property <bool> open;
+    in property <color> tone;
+    in property <color> ink;
+    in property <color> base;
+    in-out property <int> step: 0;
+    callback close();
+    callback choose();
+    property <int> last: 4;
+    property <length> drag: 0px;
+    property <bool> held;
+    property <float> pos: step - drag / max(1px, card.width);
+    animate pos { duration: held ? 0ms : Look.ms(420ms); easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+    property <float> on: open ? 1 : 0;
+    animate on { duration: Look.ms(240ms); easing: ease-out; }
+    public function move(by: int) { if step + by > last { close(); } else { step = clamp(step + by, 0, last); } }
+    changed open => { if open { step = 0; } }
+    visible: on > 0; opacity: on; background: #000000a0;
+    TouchArea { clicked => { close(); } scroll-event(e) => { accept } }
+    card := Rectangle {
+        width: min(480px, root.width - 16px); height: min(452px, root.height - 16px); y: (root.height - self.height) / 2 + 18px * (1 - on);
+        border-radius: Look.r(2); background: base; clip: true;
+        TouchArea {
+            mouse-cursor: held ? grabbing : default;
+            moved => { if abs(self.mouse-x - self.pressed-x) > 6px { held = true; } if held { drag = clamp(self.mouse-x - self.pressed-x, step == last ? -60px : -card.width, step == 0 ? 60px : card.width); } }
+            pointer-event(e) => {
+                if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) && held { held = false; if drag < -50px { step = min(last, step + 1); } else if drag > 50px { step = max(0, step - 1); } drag = 0px; }
+            }
+            scroll-event(e) => { accept }
+        }
+        for s[i] in [
+            { h: @tr("Open Steam"), t: @tr("Go to the Library tab at the top of the window.") },
+            { h: @tr("Find Wallpaper Engine"), t: @tr("Right-click it in the list, then choose Manage and Browse local files.") },
+            { h: @tr("Copy the folder address"), t: @tr("Click the address bar at the top of the window that opened and press Ctrl + C.") },
+            { h: @tr("Paste the address here"), t: @tr("Return to the player, press Ctrl + V in the field and click Connect. You can also pick the folder by hand.") },
+            { h: @tr("Pick a wallpaper"), t: @tr("Your video wallpapers will appear as tiles. Click any of them, and it will become the background.") },
+        ]: Rectangle {
+            x: (i - pos) * card.width; width: card.width; height: card.height - 66px; visible: abs(i - pos) < 1;
+            // Картинка всегда нарисована в одном размере, а в узком окне уменьшается целиком.
+            property <float> k: min(1, min((self.width - 40px) / 440px, (card.height - 230px) / 204px));
+            Shot { width: 440px; height: 204px; x: (parent.width - self.width) / 2; y: 20px - self.height * (1 - k) / 2; transform-scale: k; step: i; live: root.open && root.step == i && !Look.light; tone: root.tone; }
+            VerticalLayout {
+                x: 24px; y: 204px * k + 38px; width: parent.width - 48px; spacing: 8px; alignment: start;
+                Text { text: (i + 1) + ". " + s.h; font-size: 20px; font-weight: 700; color: white; wrap: word-wrap; }
+                Text { text: s.t; font-size: 14px; color: #ffffffc8; wrap: word-wrap; }
+            }
+        }
+        Rectangle { x: parent.width - 46px; y: 6px; width: 40px; height: 40px; IconButton { width: 34px; height: 34px; label: @tr("Close"); line: true; icon-size: 13px; icon: "M4 4l16 16 M20 4L4 20"; disc: #00000080; clicked => { close(); } } }
+        HorizontalLayout {
+            x: 20px; y: parent.height - 56px; width: parent.width - 40px; height: 36px; spacing: 8px; alignment: space-between;
+            Pill { text: @tr("Back"); opacity: step == 0 ? 0.35 : 1; clicked => { move(-1); } }
+            HorizontalLayout { alignment: center; spacing: 7px; for d in last + 1: Rectangle { width: 16px; TouchArea { mouse-cursor: pointer; clicked => { step = d; } } Rectangle { width: d == step ? 16px : 7px; height: 7px; border-radius: 3.5px; background: d == step ? tone : #ffffff48; animate width, background { duration: Look.ms(220ms); easing: ease-out; } } } }
+            Pill { strong: true; tone: root.tone; ink: root.ink; text: step == last ? @tr("Choose folder") : @tr("Next"); clicked => { if step == last { choose(); } else { move(1); } } }
+        }
+    }
+}

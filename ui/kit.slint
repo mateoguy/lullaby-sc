@@ -1,0 +1,566 @@
+// Общие детали: кнопки, полосы, полки, плитки.
+
+export struct Track { title: string, artist: string, dur: string, art: image, has-art: bool, dead: bool }
+export struct Shelf {
+    title: string, note: string, cover: image, has-cover: bool, thumb: image, has-thumb: bool, tint: color, accent: color,
+    tracks: [Track], state: int, id: int, addable: bool, kept: bool,
+    // Свой плейлист можно править; plus означает карточку «Новый плейлист».
+    own: bool, plus: bool,
+}
+export struct Block { title: string, note: string, items: [Shelf] }
+export struct Wall { title: string, art: image, has-art: bool, icon: string }
+export struct Own { name: string, icon: string }
+export struct Line { me: bool, text: string }
+// Строка всплывающего окошка и карточка помощника.
+export struct Choice { title: string, note: string, icon: string, art: image, has-art: bool, on: bool }
+
+export global Icons {
+    out property <string> play: "M7 4v16l13-8z";
+    out property <string> pause: "M6 4h4.5v16H6z M13.5 4H18v16h-4.5z";
+    out property <string> prev: "M6 5h2.5v14H6z M20 5v14L9.5 12z";
+    out property <string> next: "M15.5 5H18v14h-2.5z M4 5v14l10.5-7z";
+    out property <string> shuffle: "M16 3h5v5 M4 20L21 3 M21 16v5h-5 M15 15l6 6 M4 4l5 5";
+    out property <string> repeat: "M17 2l4 4-4 4 M3 11V9a4 4 0 0 1 4-4h14 M7 22l-4-4 4-4 M21 13v2a4 4 0 0 1-4 4H3";
+    out property <string> heart: "M12 20.5C5 15.6 2.5 12.2 2.5 8.6A4.9 4.9 0 0 1 12 6.6a4.9 4.9 0 0 1 9.5 2c0 3.6-2.5 7-9.5 11.9z";
+    // Список и плюс: положить в плейлист.
+    out property <string> add: "M3 6h12 M3 11h12 M3 16h7 M17.5 13v8 M13.5 17h8";
+    out property <string> look: "M4 7h9 M19 7h1 M16 4.5v5 M4 17h2 M12 17h8 M9 14.5v5";
+    out property <string> plus: "M12 5v14 M5 12h14";
+    out property <string> link: "M10 14a4 4 0 0 0 5.700 0l3.500-3.500a4 4 0 0 0-5.700-5.700l-1.500 1.500 M14 10a4 4 0 0 0-5.700 0l-3.500 3.500a4 4 0 0 0 5.700 5.700l1.500-1.500";
+    out property <string> full: "M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5";
+    out property <string> sleep: "M20 14.5A8.5 8.5 0 1 1 9.5 4a6.8 6.8 0 0 0 10.5 10.5z";
+    out property <string> scene: "M3 5h18v14H3z M3 16l5-5 4 4 3-3 6 6";
+    out property <string> refresh: "M20 5v5h-5 M19.5 10A8 8 0 1 0 20 14";
+    out property <string> talk: "M4 5h16v11H11l-5 4v-4H4z M8.5 10.5h.01 M12 10.5h.01 M15.500 10.500h.01";
+    out property <string> person: "M16 8a4 4 0 1 1-8 0a4 4 0 1 1 8 0z M4 21c0-4 3.500-6.500 8-6.500s8 2.500 8 6.500";
+    out property <string> loud: "M3 9v6h4l6 5V4L7 9z M16 8.2v7.6a4.5 4.5 0 0 0 0-7.6z";
+    out property <string> quiet: "M3 9v6h4l6 5V4L7 9z";
+    out property <string> close: "M4 4l16 16 M20 4L4 20";
+    out property <string> back: "M15 5l-7 7 7 7";
+    out property <string> down: "M5 9l7 7 7-7";
+    out property <string> pen: "M4 20l1-5L16.500 3.500l4 4L9 19z M14 6l4 4";
+    out property <string> bin: "M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13";
+    out property <string> check: "M5 12.500l5 5L19.500 7";
+    out property <string> note: "M9 18V5l11-2v13 M9 18a3 3 0 1 1-6 0a3 3 0 1 1 6 0z M20 16a3 3 0 1 1-6 0a3 3 0 1 1 6 0z";
+    out property <string> home: "M4 11l8-7 8 7v9h-5v-6H9v6H4z";
+    out property <string> find: "M16.5 16.5L22 22 M18 10a8 8 0 1 1-16 0a8 8 0 1 1 16 0z";
+}
+
+export global Look {
+    in-out property <bool> light;
+    // Из сборки: скругление, размер обложек, скорость движения.
+    in-out property <float> round: 10;
+    in-out property <float> cards: 1;
+    in-out property <float> speed: 1;
+    public pure function ms(d: duration) -> duration { light ? 0ms : d / max(0.1, speed) }
+    public pure function r(k: float) -> length { round * k * 1px }
+    // Подпись под кнопкой, на которой задержался курсор.
+    in-out property <string> tip;
+    in-out property <length> tip-x;
+    in-out property <length> tip-y;
+    // Правая кнопка мыши на любой кнопке начинает сборку интерфейса.
+    callback arrange();
+}
+
+export component Art inherits Rectangle {
+    in property <image> source;
+    in property <bool> ready;
+    in property <length> radius: Look.r(0.6);
+    border-radius: radius;
+    clip: true;
+    background: #ffffff14;
+    if ready: Image { width: 100%; height: 100%; source: root.source; image-fit: cover; }
+}
+
+export component IconButton inherits Rectangle {
+    in property <string> icon;
+    in property <length> icon-size: 19px;
+    in property <brush> tone: white;
+    in property <brush> disc: transparent;
+    in property <bool> line;
+    in property <string> label;
+    in property <string> badge;
+    callback clicked;
+    border-radius: min(min(self.height, self.width) / 2, Look.r(3.4));
+    background: disc;
+    accessible-role: button;
+    accessible-label: label;
+    accessible-action-default => { clicked(); }
+    transform-scale: touch.pressed ? 0.9 : 1;
+    animate transform-scale { duration: Look.ms(160ms); easing: ease-out; }
+    Rectangle { border-radius: parent.border-radius; background: touch.pressed ? #ffffff30 : touch.has-hover ? #ffffff1c : #ffffff00; animate background { duration: 120ms; } }
+    Path {
+        width: icon-size; height: icon-size;
+        viewbox-width: 24; viewbox-height: 24;
+        commands: icon; fill: line ? transparent : tone; stroke: line ? tone : transparent; stroke-width: line ? 1.8px : 0px;
+        stroke-line-cap: round;
+    }
+    if badge != "": Text { x: root.width / 2 + 5px; y: root.height / 2 + 1px; text: badge; font-size: 10px; font-weight: 700; color: tone; }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+        pointer-event(e) => { if e.kind == PointerEventKind.down { Look.tip = ""; if e.button == PointerEventButton.right { Look.arrange(); } } }
+        changed has-hover => {
+            if self.has-hover { Look.tip-x = root.absolute-position.x + root.width / 2; Look.tip-y = root.absolute-position.y; Look.tip = label; }
+            else if Look.tip == label { Look.tip = ""; }
+        }
+    }
+}
+
+// Тонкая полоса, которая становится толще под курсором. live: значение меняется прямо во время движения.
+export component Bar inherits Rectangle {
+    in property <float> value;
+    in property <brush> tone: white;
+    in property <string> label;
+    in property <bool> live;
+    callback picked(float);
+    callback nudged(float);
+    property <float> at: clamp(touch.mouse-x / max(1px, self.width), 0, 1);
+    accessible-role: slider;
+    accessible-label: label;
+    accessible-value: round(value * 100);
+    groove := Rectangle {
+        height: touch.has-hover || touch.pressed ? 8px : 5px;
+        border-radius: self.height / 2;
+        background: #ffffff2e;
+        animate height { duration: 140ms; easing: ease-out; }
+        Rectangle {
+            x: 0; width: parent.width * clamp(touch.pressed ? at : value, 0, 1); border-radius: parent.border-radius; background: tone;
+            animate width { duration: touch.pressed ? 0ms : Look.ms(160ms); easing: ease-out; }
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        moved => { if live { root.picked(at); } }
+        pointer-event(e) => {
+            if e.button == PointerEventButton.left && ((live && e.kind == PointerEventKind.down) || e.kind == PointerEventKind.up) { root.picked(at); }
+        }
+        scroll-event(e) => { root.nudged((e.delta-y + e.delta-x) / 60px); accept }
+    }
+}
+
+// Волна трека вместо обычной полосы перемотки.
+export component Wave inherits Rectangle {
+    in property <image> mask;
+    in property <bool> ready;
+    in property <float> value;
+    in property <float> seconds;
+    in property <color> tone: white;
+    callback picked(float);
+    callback nudged(float);
+    property <float> at: clamp(touch.mouse-x / max(1px, self.width), 0, 1);
+    property <float> shown: touch.pressed ? at : value;
+    property <float> grow: ready ? 1 : 0;
+    animate grow { duration: Look.ms(420ms); easing: cubic-bezier(0.18, 0.9, 0.22, 1); }
+    property <int> when: floor(at * seconds);
+    accessible-role: slider; accessible-label: @tr("Seek"); accessible-value: round(value * 100);
+    Rectangle { x: 0; y: parent.height - 4px; height: 4px; border-radius: 2px; background: #ffffff2e; opacity: 1 - grow; }
+    Rectangle { x: 0; y: parent.height - 4px; height: 4px; border-radius: 2px; background: tone; width: parent.width * shown; opacity: 1 - grow; }
+    if ready: Image { x: 0; width: parent.width; height: parent.height * grow; y: parent.height - self.height; source: mask; image-fit: fill; colorize: touch.has-hover ? #ffffff70 : #ffffff50; }
+    if ready: Rectangle {
+        x: 0; width: parent.width * shown; clip: true;
+        Image { x: 0; width: root.width; height: root.height * grow; y: root.height - self.height; source: mask; image-fit: fill; colorize: tone; }
+    }
+    if touch.has-hover && seconds > 0: Rectangle { x: at * parent.width - 1px; width: 2px; border-radius: 1px; background: white; }
+    if touch.has-hover && seconds > 0: Rectangle {
+        x: clamp(at * root.width - self.width / 2, 0px, root.width - self.width); y: -20px; width: 54px; height: 20px; border-radius: 10px; background: white;
+        Text { text: floor(when / 60) + ":" + (mod(when, 60) < 10 ? "0" : "") + mod(when, 60); font-size: 12px; font-weight: 600; color: #1c1c22; }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        pointer-event(e) => { if e.kind == PointerEventKind.up && e.button == PointerEventButton.left { root.picked(at); } }
+        scroll-event(e) => { root.nudged((e.delta-y + e.delta-x) / 60px); accept }
+    }
+}
+
+export component Pill inherits Rectangle {
+    in property <string> text;
+    in property <bool> strong;
+    in property <color> tone: white;
+    in property <color> ink: black;
+    callback clicked;
+    width: t.preferred-width + 30px;
+    height: 36px;
+    border-radius: min(self.height / 2, Look.r(2));
+    background: strong ? (hit.has-hover ? tone.brighter(20%) : tone) : hit.has-hover ? #ffffff30 : #ffffff1c;
+    animate background { duration: 120ms; }
+    accessible-role: button; accessible-label: root.text;
+    accessible-action-default => { clicked(); }
+    horizontal-stretch: 0;
+    t := Text { width: min(self.preferred-width, parent.width - 16px); overflow: elide; text: root.text; font-size: 13px; font-weight: 600; color: strong ? ink : white; }
+    hit := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } pointer-event(e) => { if e.kind == PointerEventKind.down && e.button == PointerEventButton.right { Look.arrange(); } } }
+}
+
+// Кнопка со словом, а в тесноте только значок с подписью.
+export component Act inherits Rectangle {
+    in property <string> text;
+    in property <string> icon;
+    in property <bool> tight;
+    in property <bool> strong;
+    in property <color> tone: white;
+    in property <color> ink: black;
+    callback clicked;
+    width: tight ? 36px : min(260px, word.preferred-width + 30px); height: 36px;
+    word := Text { visible: false; text: root.text; font-size: 13px; font-weight: 600; }
+    if !tight: Pill { width: 100%; text: root.text; strong: root.strong; tone: root.tone; ink: root.ink; clicked => { root.clicked(); } }
+    if tight: IconButton { label: root.text; line: true; icon-size: 17px; icon: root.icon; disc: strong ? tone : #ffffff1c; tone: strong ? ink : white; clicked => { root.clicked(); } }
+}
+
+export component Flip inherits Rectangle {
+    in property <string> text;
+    in property <string> note;
+    in property <bool> on;
+    in property <color> tone;
+    callback clicked;
+    height: note != "" ? 48px : 36px;
+    accessible-role: switch; accessible-label: text; accessible-checked: on;
+    accessible-action-default => { clicked(); }
+    Text { x: 0; y: note != "" ? 5px : 9px; text: root.text; font-size: 14px; font-weight: 600; color: white; }
+    if note != "": Text { x: 0; y: 25px; width: parent.width - 60px; text: note; font-size: 12px; color: #ffffffa8; overflow: elide; }
+    Rectangle {
+        x: parent.width - 42px; width: 42px; height: 24px; border-radius: 12px; background: on ? tone : #ffffff2e; animate background { duration: 160ms; }
+        Rectangle { x: on ? 21px : 3px; y: 3px; width: 18px; height: 18px; border-radius: 9px; background: on ? #1c1c22 : white; animate x { duration: 200ms; easing: ease-out-back; } }
+    }
+    TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+// Одна полка на странице: обложки едут вбок. Создаются только те карточки, что помещаются на экран.
+component Strip inherits Rectangle {
+    in property <Block> block;
+    in property <length> side;
+    in property <color> accent;
+    in property <color> ink;
+    in property <int> lit: -1;
+    in property <bool> playing;
+    in property <int> picked: -1;
+    in property <bool> near;
+    callback open(int);
+    callback start(int);
+    callback shown(int, int);
+    callback wheel(length);
+    property <length> pad: self.width < 420px ? 14px : 28px;
+    property <length> step: side + (self.width < 420px ? 12px : 18px);
+    property <int> total: block.items.length;
+    property <length> limit: max(0px, total * step - (step - side) + 2 * pad - self.width);
+    property <length> target: 0px;
+    property <bool> held: false;
+    out property <length> offset: clamp(target, 0px, limit);
+    animate offset { duration: held ? 0ms : Look.ms(480ms); easing: cubic-bezier(0.18, 0.9, 0.22, 1); }
+    property <int> first: max(0, floor((offset - pad) / step));
+    property <int> count: ceil(self.width / step) + 1;
+    property <length> along: touch.mouse-x + offset - pad;
+    property <int> over: floor(along / step);
+    property <bool> on-card: touch.has-hover && !held && over >= 0 && over < total && along - over * step < side;
+    property <bool> on-play: on-card && along - over * step > side - 56px && touch.mouse-y > side - 56px && touch.mouse-y < side;
+    function tell() { if near { shown(first, first + count); } }
+    public function slide(by: length) { target = clamp(target + by, 0px, limit); }
+    changed first => { tell(); }
+    changed count => { tell(); }
+    changed near => { tell(); }
+    changed total => { tell(); }
+    in property <length> nudge;
+    changed nudge => { slide(nudge - target); }
+    callback slid(length);
+    changed offset => { if nudge != 0px { slid(offset); } }
+    changed picked => { if picked >= 0 { target = clamp(target, max(0px, picked * step + side + 2 * pad - self.width), picked * step); } }
+    init => { tell(); }
+
+    Text { x: pad; y: 4px; width: parent.width - 2 * pad - (root.width < 420px ? 0px : 100px); text: block.title; font-size: root.width < 420px ? 18px : 21px; font-weight: 700; color: white; overflow: elide; }
+    touch := TouchArea {
+        property <length> grab;
+        property <bool> far;
+        y: 42px; height: side + 50px;
+        mouse-cursor: held ? grabbing : on-card ? pointer : default;
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down { grab = offset; far = false; }
+            if e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel { held = false; }
+        }
+        moved => {
+            if abs(self.mouse-x - self.pressed-x) > 6px { far = true; held = true; }
+            if held { target = clamp(grab - (self.mouse-x - self.pressed-x), 0px, limit); }
+        }
+        clicked => { if !far && on-card { if on-play { root.start(over); } else { root.open(over); } } }
+        scroll-event(e) => {
+            if abs(e.delta-x) > abs(e.delta-y) { slide(-e.delta-x * 2); } else if e.modifiers.shift { slide(-e.delta-y * 3); } else { root.wheel(e.delta-y); }
+            accept
+        }
+    }
+    for slot in count: Rectangle {
+        property <int> i: first + slot;
+        property <Shelf> s: block.items[i];
+        property <bool> hot: (on-card && over == i) || picked == i;
+        visible: i < total;
+        x: pad + i * step - offset; y: 42px;
+        width: side; height: side + 48px;
+        Art {
+            if s.plus: Path { width: 30px; height: 30px; viewbox-width: 24; viewbox-height: 24; stroke: #ffffffb0; stroke-width: 1.6px; stroke-line-cap: round; commands: "M12 4v16 M4 12h16"; }
+            y: 0; width: side; height: side; radius: Look.r(1); source: s.thumb; ready: s.has-thumb;
+            transform-scale: hot ? 1.03 : 1; animate transform-scale { duration: Look.ms(200ms); easing: ease-out; }
+        }
+        if picked == i: Rectangle { x: -4px; y: -4px; width: side + 8px; height: side + 8px; border-radius: Look.r(1) + 4px; border-width: 3px; border-color: accent; }
+        if !s.plus && ((on-card && over == i) || lit == s.id): Rectangle {
+            x: side - 52px; y: side - 52px; width: 44px; height: 44px; border-radius: min(22px, Look.r(2.4)); background: accent;
+            transform-scale: on-play && over == i ? 1.1 : 1; animate transform-scale { duration: 140ms; }
+            Path { width: 17px; height: 17px; viewbox-width: 24; viewbox-height: 24; fill: ink; commands: lit == s.id && playing ? "M6 4h4.5v16H6z M13.5 4H18v16h-4.5z" : "M7 4v16l13-8z"; }
+        }
+        Text { y: side + 8px; width: side; text: s.title; font-size: 14px; font-weight: 600; color: lit == s.id ? accent : white; overflow: elide; }
+        Text { y: side + 28px; width: side; text: s.note; font-size: 12.5px; color: #ffffffa8; overflow: elide; }
+    }
+    if limit > 0px && root.width >= 420px: HorizontalLayout {
+        x: root.width - pad - 72px; y: 0; width: 72px; height: 34px; spacing: 4px;
+        IconButton { label: @tr("Scroll back"); line: true; icon-size: 16px; icon: "M15 5l-7 7 7 7"; opacity: root.target <= 0px ? 0.35 : 1; clicked => { root.slide(-(root.width - side)); } }
+        IconButton { label: @tr("Scroll forward"); line: true; icon-size: 16px; icon: "M9 5l7 7-7 7"; opacity: root.target >= root.limit ? 0.35 : 1; clicked => { root.slide(root.width - side); } }
+    }
+}
+
+export component Page inherits Rectangle {
+    in property <[Block]> blocks;
+    in property <color> accent;
+    in property <color> ink;
+    in property <int> lit;
+    in property <bool> playing;
+    in property <string> empty;
+    callback open(int, int);
+    callback start(int, int);
+    callback shown(int, int, int);
+    property <length> side: min(clamp(root.width * 0.125, 132px, 196px) * Look.cards, max(90px, root.width - 80px));
+    property <length> row-h: side + 106px;
+    property <length> limit: max(0px, blocks.length * row-h + 16px - self.height);
+    property <length> target: 0px;
+    out property <length> offset: clamp(target, 0px, limit);
+    animate offset { duration: Look.ms(420ms); easing: cubic-bezier(0.18, 0.9, 0.22, 1); }
+    // Выбор стрелками: пригодится и для клавиатуры, и для геймпада.
+    property <int> at-row: -1;
+    property <int> at-col: 0;
+    public function scroll(by: length) { target = clamp(target - by, 0px, limit); at-row = -1; }
+    public function move(dx: int, dy: int) {
+        if blocks.length > 0 {
+            if at-row < 0 { at-row = clamp(round(offset / row-h), 0, blocks.length - 1); at-col = 0; }
+            else {
+                at-row = clamp(at-row + dy, 0, blocks.length - 1);
+                at-col = clamp(at-col + dx, 0, max(0, blocks[at-row].items.length - 1));
+            }
+            target = clamp(target, max(0px, (at-row + 1) * row-h - self.height), at-row * row-h);
+        }
+    }
+    // Сдвиг верхней полки: используется самопроверкой плавности.
+    in-out property <length> nudge: 0px;
+    out property <length> slid: 0px;
+    public function slide-first(by: length) { nudge += by; }
+    public function enter() { if at-row >= 0 { open(at-row, at-col); } }
+    clip: true;
+    TouchArea { scroll-event(e) => { root.scroll(e.delta-y * 1.8); accept } }
+    for b[i] in blocks: Strip {
+        x: 0; y: 8px + i * row-h - offset; width: root.width; height: row-h;
+        near: self.y < root.height + row-h && self.y + row-h > -row-h;
+        visible: self.y < root.height && self.y + row-h > 0px;
+        // У кромки полка растворяется, а не обрезается на полуслове.
+        opacity: Look.light ? 1 : clamp(min((self.y + row-h - 40px) / (row-h * 0.3), (root.height - self.y - 30px) / (row-h * 0.3)), 0, 1);
+        block: b; side: root.side; accent: root.accent; ink: root.ink; lit: root.lit; playing: root.playing; picked: at-row == i ? at-col : -1; nudge: i == 0 ? root.nudge : 0px;
+        open(c) => { root.open(i, c); }
+        start(c) => { root.start(i, c); }
+        shown(a, z) => { root.shown(i, a, z); }
+        wheel(d) => { root.scroll(d * 1.8); }
+        slid(o) => { root.slid = o; }
+    }
+    if blocks.length == 0: Text { text: empty; color: #ffffffc0; horizontal-alignment: center; width: min(460px, parent.width - 60px); wrap: word-wrap; }
+}
+
+export component Walls inherits Rectangle {
+    in property <[Wall]> items;
+    in property <int> on: -1;
+    in property <color> tone;
+    in property <bool> removable;   // у своих файлов есть крестик, первая плитка всегда «Добавить»
+    callback pick(int);
+    callback drop(int);
+    property <int> cols: self.width < 290px ? 2 : 3;
+    property <length> step: (self.width + 10px) / cols;
+    property <length> tall: (step - 10px) * 0.6;
+    height: ceil(items.length / cols) * (tall + 32px);
+    for w[i] in items: Rectangle {
+        x: mod(i, cols) * step; y: floor(i / cols) * (tall + 32px); width: step - 10px; height: tall + 24px;
+        accessible-role: button; accessible-label: w.title; accessible-action-default => { root.pick(i); }
+        Art { y: 0; width: 100%; height: tall; radius: Look.r(0.8); source: w.art; ready: w.has-art; }
+        if !w.has-art: Path { y: tall / 2 - 9px; width: 18px; height: 18px; viewbox-width: 24; viewbox-height: 24; stroke: #ffffffa0; stroke-width: 2px; fill: transparent; commands: w.icon; }
+        Rectangle { y: 0; width: 100%; height: tall; border-radius: Look.r(0.8); border-width: on == i ? 3px : hit.has-hover ? 1px : 0px; border-color: on == i ? tone : #ffffff90; }
+        Text { y: tall + 4px; width: 100%; text: w.title; font-size: 12px; color: on == i ? tone : #ffffffc8; overflow: elide; }
+        hit := TouchArea { mouse-cursor: pointer; clicked => { root.pick(i); } }
+        if removable && i > 0 && (hit.has-hover || cut.has-hover): Rectangle {
+            x: parent.width - 26px; y: 4px; width: 22px; height: 22px; border-radius: min(11px, Look.r(1.1)); background: #000000b0;
+            Path { width: 9px; height: 9px; viewbox-width: 24; viewbox-height: 24; stroke: white; stroke-width: 2px; commands: "M3 3L21 21 M21 3L3 21"; }
+        }
+        cut := TouchArea { x: parent.width - 28px; y: 2px; width: removable && i > 0 ? 26px : 0px; height: 26px; mouse-cursor: pointer; clicked => { root.drop(i); } }
+    }
+}
+
+// Знак плеера: три полосы складываются в «играть», а под Новый год поворачиваются елкой.
+export component Mark inherits Rectangle {
+    in property <bool> tree;
+    in property <color> tone: #d9ccff;
+    in property <length> size: 24px;
+    width: size; height: size;
+    Rectangle {
+        width: size; height: size;
+        transform-rotation: tree ? -90deg : 0deg;
+        animate transform-rotation { duration: Look.ms(700ms); easing: cubic-bezier(0.3, 1.3, 0.5, 1); }
+        for bar[i] in [0.86, 0.54, 0.22]: Rectangle { x: size * (0.14 + 0.26 * i); y: (size - self.height) / 2; width: size * 0.18; height: size * bar; border-radius: self.width / 2; background: tone; }
+    }
+    if tree: Rectangle { x: (size - self.width) / 2; y: -size * 0.02; width: size * 0.14; height: self.width; border-radius: self.width / 2; background: #ffcf70; }
+}
+
+export component Chip inherits Rectangle {
+    in property <string> text;
+    in property <bool> on;
+    in property <color> tone: white;
+    in property <color> ink: black;
+    callback clicked;
+    in property <bool> tight;
+    width: t.preferred-width + (tight ? 18px : 26px); height: 32px; horizontal-stretch: 0;
+    border-radius: min(16px, Look.r(1.7));
+    background: on ? tone : hit.has-hover ? #ffffff28 : #ffffff14; animate background { duration: 140ms; }
+    accessible-role: tab; accessible-label: root.text; accessible-action-default => { clicked(); }
+    t := Text { text: root.text; font-size: 13px; font-weight: 600; color: on ? ink : #ffffffd8; }
+    hit := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+export component Field inherits Rectangle {
+    in-out property <string> text <=> input.text;
+    in property <string> hint;
+    in property <string> label: hint;
+    in property <bool> secret;
+    callback accepted(string);
+    callback cancelled();
+    public function take-focus() { input.focus(); }
+    height: 38px; border-radius: min(19px, Look.r(1.1)); clip: true;
+    background: input.has-focus ? #ffffff2c : #ffffff18; animate background { duration: 120ms; }
+    if input.text == "": Text { x: 14px; width: parent.width - 28px; text: hint; font-size: 13.5px; color: #ffffff90; overflow: elide; }
+    TouchArea { mouse-cursor: MouseCursor.text; clicked => { input.focus(); } }
+    input := TextInput {
+        x: 14px; width: parent.width - 28px; height: 100%; vertical-alignment: center; single-line: true; input-type: secret ? InputType.password : InputType.text;
+        font-size: 13.5px; color: white; selection-background-color: #ffffff50; selection-foreground-color: white; accessible-role: text-input; accessible-label: root.label;
+        accepted => { root.accepted(self.text); }
+        key-pressed(e) => { if e.text == Key.Escape { root.cancelled(); return accept; } reject }
+    }
+}
+
+// Список треков. Рисуются только видимые строки, поэтому 20 и 5000 треков стоят одинаково.
+export component Rows inherits Rectangle {
+    in property <[Track]> tracks;
+    in property <int> lit: -1;
+    in property <color> tone: white;
+    in property <bool> adding: true;
+    callback pick(int);
+    callback add(int, length, length);
+    callback menu(int, length, length);
+    callback shown(int, int);
+    callback ending();
+    property <bool> tight: self.width < 340px;
+    property <bool> bare: self.width < 200px;
+    out property <length> row-h: tight ? 48px : 56px;
+    out property <int> total: tracks.length;
+    out property <length> limit: max(0px, total * row-h - self.height);
+    in-out property <length> target: 0px;
+    out property <length> offset: clamp(target, 0px, limit);
+    property <int> first: floor(offset / row-h);
+    property <int> count: ceil(self.height / row-h) + 1;
+    changed first => { tell(); }
+    changed count => { tell(); }
+    changed total => { tell(); }
+    init => { tell(); }
+    function tell() { shown(first - 3, first + count + 5); if total > 0 && first + count + 12 > total { ending(); } }
+    animate offset { duration: Look.ms(380ms); easing: cubic-bezier(0.18, 0.9, 0.22, 1); }
+    public function scroll(by: length) { target = clamp(target - by, 0px, limit); }
+    clip: true;
+    TouchArea { scroll-event(e) => { root.scroll(e.delta-y * 1.9); accept } }
+    for slot in root.count: row := Rectangle {
+        property <int> index: root.first + slot;
+        property <Track> t: root.tracks[index];
+        property <bool> active: root.lit == index;
+        property <bool> hot: hit.has-hover || plus.has-hover;
+        property <length> art-s: root.tight ? 36px : 42px;
+        property <length> text-x: root.bare ? 8px : art-s + 24px;
+        visible: index < root.total;
+        y: index * root.row-h - root.offset;
+        width: 100%; height: root.row-h;
+        Rectangle { y: 2px; height: parent.height - 4px; border-radius: Look.r(1); background: hit.pressed ? #ffffff24 : hot || active ? #ffffff18 : transparent; }
+        if !root.bare: Art { x: 10px; width: art-s; height: art-s; source: t.art; ready: t.has-art; }
+        Text { x: text-x; y: parent.height / 2 - 20px; width: max(10px, parent.width - self.x - (root.tight ? 44px : 144px)); text: t.title; font-size: root.tight ? 13.5px : 15px; font-weight: 600; color: active ? tone : white; opacity: t.dead ? 0.5 : 1; overflow: elide; }
+        Text { x: text-x; y: parent.height / 2 + 1px; width: max(10px, parent.width - self.x - (root.tight ? 44px : 144px)); text: t.artist; font-size: root.tight ? 12px : 13px; color: #ffffffa8; overflow: elide; }
+        if !root.tight: Text { x: parent.width - 98px; width: 84px; text: t.dur; font-size: 13px; color: #ffffffa8; horizontal-alignment: right; overflow: elide; }
+        hit := TouchArea {
+            enabled: index < root.total;
+            mouse-cursor: pointer;
+            clicked => { root.pick(index); }
+            pointer-event(e) => { if e.kind == PointerEventKind.down && e.button == PointerEventButton.right { root.menu(index, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y); } }
+            scroll-event(e) => { root.scroll(e.delta-y * 1.9); accept }
+        }
+        plus := TouchArea {
+            x: parent.width - (root.tight ? 42px : 140px); y: (parent.height - 36px) / 2; width: 36px; height: 36px; enabled: root.adding && index < root.total && !t.dead; mouse-cursor: pointer;
+            accessible-role: button; accessible-label: @tr("Add to playlist"); accessible-action-default => { root.add(index, self.absolute-position.x, self.absolute-position.y); }
+            clicked => { root.add(index, self.absolute-position.x, self.absolute-position.y); }
+            scroll-event(e) => { root.scroll(e.delta-y * 1.9); accept }
+            if root.adding && !t.dead: Rectangle {
+                border-radius: 18px; background: plus.has-hover ? #ffffff24 : transparent; opacity: hot ? 1 : 0.5; animate opacity { duration: 120ms; }
+                Path { width: 16px; height: 16px; viewbox-width: 24; viewbox-height: 24; stroke: white; stroke-width: 1.9px; stroke-line-cap: round; commands: "M12 4v16 M4 12h16"; }
+            }
+        }
+    }
+    if limit > 0px: Rectangle {
+        x: parent.width - 4px; width: 3px; border-radius: 2px; background: #ffffff40;
+        height: max(28px, root.height * root.height / (root.total * root.row-h));
+        y: (root.height - self.height) * (root.offset / root.limit);
+    }
+}
+
+// Сетка карточек: плейлисты, альбомы и артисты из поиска.
+export component Cards inherits Rectangle {
+    in property <[Shelf]> items;
+    in property <int> lit: -1;
+    in property <bool> playing;
+    in property <color> tone;
+    in property <color> ink;
+    in property <bool> round;
+    callback open(int);
+    callback start(int);
+    callback shown(int, int);
+    callback ending();
+    property <length> gap: self.width < 420px ? 12px : 18px;
+    property <int> cols: max(1, floor((self.width + gap) / (150px * Look.cards + gap)));
+    property <length> side: (self.width - gap * (cols - 1)) / cols;
+    property <length> row-h: side + 62px;
+    property <int> total: items.length;
+    property <length> limit: max(0px, ceil(total / cols) * row-h - self.height);
+    in-out property <length> target: 0px;
+    out property <length> offset: clamp(target, 0px, limit);
+    property <int> first: floor(offset / row-h);
+    property <int> rows: ceil(self.height / row-h) + 1;
+    changed first => { tell(); }
+    changed rows => { tell(); }
+    changed cols => { tell(); }
+    changed total => { tell(); }
+    init => { tell(); }
+    function tell() { shown(first * cols, (first + rows) * cols); if total > 0 && (first + rows + 1) * cols > total { ending(); } }
+    animate offset { duration: Look.ms(420ms); easing: cubic-bezier(0.18, 0.9, 0.22, 1); }
+    public function scroll(by: length) { target = clamp(target - by, 0px, limit); }
+    clip: true;
+    TouchArea { scroll-event(e) => { root.scroll(e.delta-y * 1.8); accept } }
+    for slot in rows * cols: Rectangle {
+        property <int> i: first * cols + slot;
+        property <Shelf> s: items[i];
+        property <bool> hot: hit.has-hover || go.has-hover;
+        visible: i < total;
+        x: mod(i, cols) * (side + gap); y: floor(i / cols) * row-h - offset; width: side; height: side + 48px;
+        accessible-role: button; accessible-label: s.title; accessible-action-default => { root.open(i); }
+        Art { y: 0; width: side; height: side; radius: round ? side / 2 : Look.r(1); source: s.thumb; ready: s.has-thumb; transform-scale: hot ? 1.03 : 1; animate transform-scale { duration: Look.ms(200ms); easing: ease-out; } }
+        Text { y: side + 8px; width: side; text: s.title; font-size: 14px; font-weight: 600; color: lit == s.id ? tone : white; overflow: elide; horizontal-alignment: round ? center : left; }
+        Text { y: side + 28px; width: side; text: s.note; font-size: 12.5px; color: #ffffffa8; overflow: elide; horizontal-alignment: round ? center : left; }
+        hit := TouchArea { enabled: i < total; mouse-cursor: pointer; clicked => { root.open(i); } scroll-event(e) => { root.scroll(e.delta-y * 1.8); accept } }
+        go := TouchArea {
+            x: side - 52px; y: side - 52px; width: 44px; height: 44px; enabled: i < total; mouse-cursor: pointer; clicked => { root.start(i); } scroll-event(e) => { root.scroll(e.delta-y * 1.8); accept }
+            if hot || lit == s.id: Rectangle {
+                border-radius: min(22px, Look.r(2.4)); background: tone; transform-scale: go.has-hover ? 1.1 : 1; animate transform-scale { duration: 140ms; }
+                Path { width: 17px; height: 17px; viewbox-width: 24; viewbox-height: 24; fill: ink; commands: lit == s.id && playing ? "M6 4h4.5v16H6z M13.5 4H18v16h-4.5z" : "M7 4v16l13-8z"; }
+            }
+        }
+    }
+}

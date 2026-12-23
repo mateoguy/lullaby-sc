@@ -1,0 +1,75 @@
+// Настройка кадра: рамкой служит само окно. Картинку двигают рукой и приближают колесиком, как фото в телефоне.
+import { Look, Pill, Chip, Bar } from "kit.slint";
+
+// Картинка фона. С видеокартой кадр уже вырезан, без нее окно двигает и растягивает картинку само.
+export component Back inherits Rectangle {
+    in property <image> source;
+    in property <image> soft;
+    if vx < -0.0005 || vy < -0.0005 || vx + vw > 1.0005 || vy + vh > 1.0005: Image { width: 100%; height: 100%; source: soft; image-fit: cover; image-rendering: smooth; }
+    in property <float> vx; in property <float> vy; in property <float> vw: 1; in property <float> vh: 1;
+    Image {
+        x: -vx / max(0.001, vw) * parent.width; y: -vy / max(0.001, vh) * parent.height; width: parent.width / max(0.001, vw); height: parent.height / max(0.001, vh);
+        source: source; image-fit: vw == 1 && vh == 1 ? cover : fill;
+    }
+}
+
+export component Crop inherits Rectangle {
+    in property <bool> open;
+    in property <image> source;
+    in property <image> soft;
+    in property <float> vx; in property <float> vy; in property <float> vw: 1; in property <float> vh: 1;
+    in property <color> tone; in property <color> ink; in property <color> base;
+    in property <float> zoom;
+    in property <bool> auto;
+    callback drag(float, float);
+    callback wheel(float, float, float);
+    callback slide(float);
+    callback fit(bool);
+    callback finish(bool);
+    if open: Rectangle {
+        background: ink;
+        Back { width: 100%; height: 100%; source: root.source; soft: root.soft; vx: root.vx; vy: root.vy; vw: root.vw; vh: root.vh; }
+        hand := TouchArea {
+            property <length> px; property <length> py;
+            mouse-cursor: self.pressed ? grabbing : grab;
+            pointer-event(e) => { if e.kind == PointerEventKind.down { self.px = self.mouse-x; self.py = self.mouse-y; } }
+            moved => {
+                if self.pressed && (self.mouse-x != self.px || self.mouse-y != self.py) { drag((self.mouse-x - self.px) / self.width, (self.mouse-y - self.py) / self.height); self.px = self.mouse-x; self.py = self.mouse-y; }
+            }
+            scroll-event(e) => { if e.delta-y != 0 { wheel(clamp(e.delta-y / 60px, -4, 4) * 0.045, self.mouse-x / self.width, self.mouse-y / self.height); } accept }
+            double-clicked => { fit(false); }
+        }
+        // Сетка видна, пока картинку держат: по ней легко поставить главное ровно.
+        Rectangle {
+            opacity: hand.pressed ? 1 : 0;
+            animate opacity { duration: Look.ms(160ms); }
+            for i in 2: Rectangle { x: parent.width * (i + 1) / 3; width: 1px; background: #ffffff80; }
+            for i in 2: Rectangle { y: parent.height * (i + 1) / 3; height: 1px; background: #ffffff80; }
+        }
+        card := Rectangle {
+            property <bool> tight: self.width < 440px;
+            width: min(parent.width - 24px, 500px); height: col.preferred-height;
+            x: (parent.width - self.width) / 2; y: parent.height - self.height - 16px;
+            border-radius: Look.r(1.6); background: base.with-alpha(0.94);
+            TouchArea { scroll-event(e) => { accept } }
+            col := VerticalLayout {
+                padding: 16px; spacing: 12px;
+                Text { text: @tr("Move the picture with the mouse and zoom with the wheel"); font-size: 14px; font-weight: 600; color: white; wrap: word-wrap; }
+                Bar { height: 20px; label: @tr("Zoom"); live: true; value: zoom; tone: root.tone; picked(v) => { slide(v); } nudged(v) => { wheel(v * 0.04, 0.5, 0.5); } }
+                Rectangle {
+                    height: card.tight ? 80px : 36px;
+                    HorizontalLayout {
+                        x: 0; y: 0; height: 36px; spacing: 8px; alignment: start;
+                        Chip { height: 36px; text: @tr("Auto"); on: auto; tone: root.tone; ink: root.ink; clicked => { fit(false); } }
+                        Chip { height: 36px; text: @tr("Whole picture"); on: !auto && zoom < 0.002; tone: root.tone; ink: root.ink; clicked => { fit(true); } }
+                    }
+                    HorizontalLayout {
+                        x: 0; y: card.tight ? 44px : 0px; width: 100%; height: 36px; spacing: 8px; alignment: card.tight ? start : end;
+                        Pill { text: @tr("Cancel"); clicked => { finish(false); } }
+                        Pill { strong: true; tone: root.tone; ink: root.ink; text: @tr("Done"); clicked => { finish(true); } }
+                    }
+                }
+            }
+        }
+    }
+}

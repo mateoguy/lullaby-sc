@@ -1,0 +1,68 @@
+// Экран входа: пока входа нет, он закрывает весь плеер. Форма справа принадлежит SoundCloud, плеер только отводит ей место.
+import { Look, Pill, Mark } from "kit.slint";
+import { Back } from "crop.slint";
+
+export component Gate inherits Rectangle {
+    in property <int> state;            // 1 вход ещё проверяется, 2 нужно войти
+    in property <int> door;             // 0 формы нет, 1 открывается, 2 видна
+    in property <bool> lost;            // до SoundCloud не достучались
+    in property <string> why;           // что именно не так, если это не интернет
+    in property <string> note;          // почему пришлось входить снова
+    in property <bool> strip;
+    in property <bool> tree;
+    in property <color> tone; in property <color> ink; in property <color> base;
+    in property <length> card-x; in property <length> card-y; in property <length> card-w; in property <length> card-h;
+    in property <bool> wide;
+    in property <bool> has-back;
+    in property <image> source; in property <image> soft;
+    in property <float> vx; in property <float> vy; in property <float> vw: 1; in property <float> vh: 1;
+    callback again;
+    callback grow;
+    background: ink;
+    if has-back: Back { width: 100%; height: 100%; source: root.source; soft: root.soft; vx: root.vx; vy: root.vy; vw: root.vw; vh: root.vh; }
+    Rectangle { background: ink.with-alpha(0.45); }
+    TouchArea { scroll-event(e) => { accept } }
+
+    // Полоска и маленькое окошко: форма сюда не поместится, поэтому кнопка раскрывает окно.
+    if strip: HorizontalLayout {
+        padding-left: 14px; padding-right: 14px; spacing: 12px; alignment: root.width < 280px ? center : space-between;
+        if root.width >= 280px: HorizontalLayout {
+            spacing: 12px;
+            VerticalLayout { alignment: center; Mark { tone: root.tone; tree: root.tree; size: 24px; } }
+            Text { text: @tr("Sign in to SoundCloud"); font-size: 15px; font-weight: 700; color: white; vertical-alignment: center; }
+        }
+        VerticalLayout { alignment: center; Pill { strong: true; tone: root.tone; ink: root.ink; text: @tr("Sign in"); clicked => { grow(); } } }
+    }
+
+    // Рядом с формой, если окно широкое.
+    if !strip && wide: VerticalLayout {
+        x: card-x - 50px - 336px; width: 336px; y: 0; height: 100%; alignment: center; spacing: 18px;
+        HorizontalLayout { alignment: start; Mark { tone: root.tone; tree: root.tree; size: 56px; } }
+        Text { text: "Lullaby SC"; font-size: 46px; font-weight: 800; color: white; }
+        Text { text: @tr("A music player for SoundCloud"); font-size: 18px; font-weight: 600; color: root.tone; wrap: word-wrap; }
+        Text { text: note != "" ? note : @tr("Sign in to your SoundCloud account to start. Your playlists, likes and recommendations will appear here."); font-size: 16px; font-weight: note != "" ? 600 : 400; color: note != "" ? white : #ffffffd8; wrap: word-wrap; }
+        Text { text: @tr("No account? Create one in the same form."); font-size: 14px; color: #ffffffa8; wrap: word-wrap; }
+    }
+    // Над формой, если окно узкое.
+    if !strip && !wide: VerticalLayout {
+        x: card-x + 6px; width: card-w - 12px; y: 0; height: card-y; alignment: center; spacing: 8px;
+        HorizontalLayout {
+            spacing: 10px;
+            VerticalLayout { alignment: center; Mark { tone: root.tone; tree: root.tree; size: 24px; } }
+            Text { text: "Lullaby SC"; font-size: 22px; font-weight: 800; color: white; vertical-alignment: center; }
+        }
+        if card-y > 100px: Text { text: note != "" ? note : @tr("Sign in to SoundCloud to start. Your playlists and likes will appear here."); font-size: 14px; font-weight: note != "" ? 600 : 400; color: #ffffffd8; wrap: word-wrap; }
+    }
+
+    if !strip: Rectangle {
+        x: card-x; y: card-y; width: card-w; height: card-h; border-radius: Look.r(1.6); background: base;
+        Text { x: 18px; y: 9px; width: parent.width - 36px; text: @tr("Sign in to SoundCloud"); font-size: 17px; font-weight: 700; color: white; overflow: elide; }
+        Text { x: 18px; y: 32px; width: parent.width - 36px; text: @tr("The player does not see your password"); font-size: 12px; color: #ffffffa8; overflow: elide; }
+        if door < 2: VerticalLayout {
+            x: 28px; width: parent.width - 56px; y: 58px; height: parent.height - 66px; alignment: center; spacing: 18px;
+            if lost: Text { text: why != "" ? why : @tr("SoundCloud does not answer. Check your internet connection and try again"); font-size: 15px; color: white; horizontal-alignment: center; wrap: word-wrap; }
+            if lost: HorizontalLayout { alignment: center; Pill { height: 40px; strong: true; tone: root.tone; ink: root.ink; text: @tr("Try again"); clicked => { again(); } } }
+            if !lost: Text { text: state == 1 ? @tr("Checking your sign-in") : @tr("Opening the form"); font-size: 14px; color: #ffffffb0; horizontal-alignment: center; wrap: word-wrap; }
+        }
+    }
+}

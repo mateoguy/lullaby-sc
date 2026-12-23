@@ -1,0 +1,55 @@
+// Всплывающее окошко у кнопки: выбор плейлиста, действия с песней, аккаунт, название нового плейлиста.
+import { Choice, Look, Art, Icons, IconButton, Pill, Field } from "kit.slint";
+
+export component Popover inherits Rectangle {
+    // 1 плейлисты, 2 песня, 3 аккаунт, 4 название, 5 модели.
+    in property <int> kind;
+    in property <string> title;
+    in property <string> text;
+    in property <[Choice]> items;
+    in property <length> at-x;
+    in property <length> at-y;
+    in property <color> tone;
+    in property <color> ink;
+    in property <color> base;
+    callback pick(int);
+    callback named(string);
+    callback closed();
+    property <bool> naming: kind == 4;
+    property <length> row-h: kind == 1 ? 50px : 42px;
+    property <float> on: kind > 0 ? 1 : 0;
+    animate on { duration: Look.ms(170ms); easing: ease-out; }
+    visible: on > 0; opacity: on;
+    changed kind => { if kind > 0 { list.content-y = 0; } if naming { wait.running = true; } }
+    // Поле появляется вместе с окошком, поэтому курсор ставим чуть позже.
+    wait := Timer { interval: 50ms; running: false; triggered => { self.running = false; if naming { name.text = root.text; name.take-focus(); } } }
+    TouchArea { enabled: kind > 0; clicked => { closed(); } pointer-event(e) => { if e.kind == PointerEventKind.down && e.button == PointerEventButton.right { closed(); } } scroll-event(e) => { accept } }
+    card := Rectangle {
+        property <length> tall: naming ? 144px : 46px + root.items.length * row-h + 8px;
+        width: min(300px, root.width - 16px); height: min(tall, root.height - 16px);
+        x: clamp(at-x - self.width / 2, 8px, root.width - self.width - 8px);
+        y: clamp(at-y > root.height / 2 ? at-y - self.height - 10px : at-y + 42px, 8px, root.height - self.height - 8px) + 8px * (1 - on);
+        border-radius: Look.r(1.4); background: base; border-width: 1px; border-color: #ffffff1c; clip: true;
+        drop-shadow-blur: 28px; drop-shadow-offset-y: 8px; drop-shadow-color: #00000080;
+        TouchArea { scroll-event(e) => { accept } }
+        Text { x: 16px; y: 0; width: parent.width - 32px; height: 46px; vertical-alignment: center; text: root.title; font-size: 14px; font-weight: 700; color: white; overflow: elide; }
+        list := Flickable {
+            visible: !naming; x: 6px; y: 46px; width: parent.width - 12px; height: max(0px, parent.height - 52px); content-width: self.width; content-height: root.items.length * row-h;
+            for c[i] in items: Rectangle {
+                y: i * row-h; height: row-h; width: list.width;
+                accessible-role: button; accessible-label: c.title; accessible-action-default => { pick(i); }
+                property <length> left: c.has-art || kind == 1 ? 58px : c.icon != "" ? 42px : 12px;
+                Rectangle { y: 1px; height: parent.height - 2px; border-radius: Look.r(1); background: hit.pressed ? #ffffff28 : hit.has-hover ? #ffffff18 : transparent; }
+                if kind == 1: Art { x: 8px; width: 38px; height: 38px; source: c.art; ready: c.has-art; }
+                if c.icon != "" || (kind == 1 && !c.has-art): Path { x: kind == 1 ? 19px : 13px; width: 16px; height: 16px; viewbox-width: 24; viewbox-height: 24; stroke: #ffffffd0; stroke-width: 1.8px; stroke-line-cap: round; fill: transparent; commands: c.icon != "" ? c.icon : Icons.note; }
+                Text { x: left; y: c.note != "" ? parent.height / 2 - 18px : 0px; height: c.note != "" ? 18px : parent.height; vertical-alignment: center; width: parent.width - left - (c.on ? 38px : 10px); text: c.title; font-size: 14px; font-weight: 600; color: white; overflow: elide; }
+                if c.note != "": Text { x: left; y: parent.height / 2 + 1px; width: parent.width - left - (c.on ? 38px : 10px); text: c.note; font-size: 12px; color: #ffffffa8; overflow: elide; }
+                if c.on: Path { x: parent.width - 28px; width: 15px; height: 15px; viewbox-width: 24; viewbox-height: 24; stroke: tone; stroke-width: 2.4px; stroke-line-cap: round; fill: transparent; commands: Icons.check; }
+                hit := TouchArea { mouse-cursor: pointer; clicked => { pick(i); } }
+            }
+        }
+        if naming: Rectangle { }
+        name := Field { visible: naming; x: 14px; y: 46px; width: parent.width - 28px; hint: @tr("Playlist name"); accepted(t) => { named(t); } cancelled => { closed(); } }
+        if naming: Pill { x: 14px; y: 96px; width: parent.width - 28px; strong: true; tone: root.tone; ink: root.ink; text: @tr("Save"); clicked => { named(name.text); } }
+    }
+}

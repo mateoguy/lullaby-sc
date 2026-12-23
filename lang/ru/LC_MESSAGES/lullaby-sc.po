@@ -1,0 +1,1158 @@
+# Русский перевод Lullaby SC. Правила: на «вы», буква «е» вместо «ё», без тире, кавычки «такие».
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Loading Home"
+msgstr "Загружаю главную"
+
+msgid "Home did not load. Check the internet connection and press F5"
+msgstr "Главная не загрузилась. Проверьте подключение к интернету и нажмите F5"
+
+msgid "Tracks"
+msgstr "Треки"
+
+msgid "Playlists"
+msgstr "Плейлисты"
+
+msgid "Albums"
+msgstr "Альбомы"
+
+msgid "Artists"
+msgstr "Артисты"
+
+msgid "Searching"
+msgstr "Ищу"
+
+msgid "Back"
+msgstr "Назад"
+
+msgid "Add to My Music"
+msgstr "Добавить в «Мою музыку»"
+
+msgid "Remove"
+msgstr "Убрать"
+
+msgid "Rename"
+msgstr "Переименовать"
+
+msgid "Delete playlist"
+msgstr "Удалить плейлист"
+
+msgid "Tracks did not load. Click to try again"
+msgstr "Треки не загрузились. Нажмите, чтобы попробовать снова"
+
+msgid "Loading tracks"
+msgstr "Загружаю треки"
+
+msgid "Nothing here yet. Click the plus next to any track to add it"
+msgstr "Здесь пока пусто. Нажмите плюс рядом с любым треком, чтобы добавить его"
+
+msgid "There are no open tracks here"
+msgstr "Здесь нет открытых треков"
+
+msgid "Build the player your way"
+msgstr "Соберите плеер под себя"
+
+msgid "Release to put it away"
+msgstr "Отпустите, чтобы убрать"
+
+msgid "Release over any cell, the neighbors will move"
+msgstr "Отпустите над любой клеткой, соседние блоки подвинутся"
+
+msgid "Drag any block to a new place"
+msgstr "Перетащите любой блок на новое место"
+
+msgid "Drag any block to a new place. Drop the extra ones here"
+msgstr "Перетащите любой блок на новое место. Лишние оставьте здесь"
+
+msgid "Pause"
+msgstr "Пауза"
+
+msgid "Play"
+msgstr "Играть"
+
+msgid "Previous track"
+msgstr "Предыдущий трек"
+
+msgid "Next track"
+msgstr "Следующий трек"
+
+msgid "Shuffle"
+msgstr "Перемешать"
+
+msgid "Repeat"
+msgstr "Повтор"
+
+msgid "Add to Favorites"
+msgstr "Добавить в «Избранное»"
+
+msgid "Add to playlist"
+msgstr "Добавить в плейлист"
+
+msgid "Settings"
+msgstr "Настройки"
+
+msgid "Paste a link"
+msgstr "Вставить ссылку"
+
+msgid "Full screen"
+msgstr "На весь экран"
+
+msgid "Sleep timer"
+msgstr "Таймер сна"
+
+msgid "Change background"
+msgstr "Сменить фон"
+
+msgid "Refresh"
+msgstr "Обновить"
+
+msgid "Sign in"
+msgstr "Войти"
+
+msgid "Mute"
+msgstr "Без звука"
+
+msgid "Volume"
+msgstr "Громкость"
+
+msgid "Nothing is playing"
+msgstr "Ничего не играет"
+
+msgid "Choose a cover or press Space"
+msgstr "Выберите обложку или нажмите пробел"
+
+msgid "Home"
+msgstr "Главная"
+
+msgid "My Music"
+msgstr "Моя музыка"
+
+msgid "Search"
+msgstr "Поиск"
+
+msgid "Assistant"
+msgstr "Помощник"
+
+msgid "Collapse"
+msgstr "Свернуть"
+
+msgid "Open the list"
+msgstr "Открыть список"
+
+msgid "Next: {}"
+msgstr "Дальше: {}"
+
+msgid "Done"
+msgstr "Готово"
+
+msgid "Standard"
+msgstr "Обычная"
+
+msgid "Minimal"
+msgstr "Минимум"
+
+msgid "Controls on top"
+msgstr "Управление сверху"
+
+msgid "Controls on the side"
+msgstr "Управление сбоку"
+
+msgid "Undo"
+msgstr "Отменить"
+
+msgid "Close"
+msgstr "Закрыть"
+
+msgid "Move buttons"
+msgstr "Расставить кнопки"
+
+msgid "Live background"
+msgstr "Живой фон"
+
+msgid "Dimming"
+msgstr "Затемнение"
+
+msgid "Your videos and pictures"
+msgstr "Ваши видео и картинки"
+
+msgid "Video wallpapers from your collection can play right here. Show the player the Wallpaper Engine folder."
+msgstr "Видеообои из вашей коллекции могут играть прямо здесь. Покажите плееру папку Wallpaper Engine."
+
+msgid "Wallpaper Engine folder"
+msgstr "Папка Wallpaper Engine"
+
+msgid "Checking"
+msgstr "Проверяю"
+
+msgid "Connect"
+msgstr "Подключить"
+
+msgid "Choose folder"
+msgstr "Выбрать папку"
+
+msgid "How to find the folder"
+msgstr "Как найти папку"
+
+msgid "Show all"
+msgstr "Показать все"
+
+msgid "Another folder"
+msgstr "Другая папка"
+
+msgid "Disconnect"
+msgstr "Отключить"
+
+msgid "Window"
+msgstr "Окно"
+
+msgid "Regular"
+msgstr "Обычное"
+
+msgid "Column"
+msgstr "Столбик"
+
+msgid "Strip"
+msgstr "Полоска"
+
+msgid "Above other windows"
+msgstr "Поверх других окон"
+
+msgid "Handy for the strip and the column"
+msgstr "Удобно для полоски и столбика"
+
+msgid "Work in the background"
+msgstr "Работа в фоне"
+
+msgid "The taskbar preview shows live wallpaper and the current track"
+msgstr "Превью на панели задач показывает живые обои и текущий трек"
+
+msgid "Behavior"
+msgstr "Поведение"
+
+msgid "Nonstop music"
+msgstr "Музыка без остановки"
+
+msgid "When the list ends, similar tracks play"
+msgstr "Когда список закончится, заиграют похожие треки"
+
+msgid "Background follows the music"
+msgstr "Фон движется под музыку"
+
+msgid "Except pictures and videos"
+msgstr "Кроме картинок и видео"
+
+msgid "New Year mood"
+msgstr "Новогоднее настроение"
+
+msgid "Amount of snow"
+msgstr "Количество снега"
+
+msgid "Snow density"
+msgstr "Плотность снега"
+
+msgid "Turns on by itself from December 15 to January 14"
+msgstr "Само включается с 15 декабря по 14 января"
+
+msgid "Snow over the background and a holiday icon"
+msgstr "Снег поверх фона и праздничный значок"
+
+msgid "Lite mode"
+msgstr "Облегченный режим"
+
+msgid "For weak devices: no background or animations"
+msgstr "Для слабых устройств: без фона и анимаций"
+
+msgid "Language"
+msgstr "Язык"
+
+msgid "As in Windows"
+msgstr "Как в Windows"
+
+msgid "Your build"
+msgstr "Ваша сборка"
+
+msgid "Buttons, colors, keys and your own background are stored in the custom.json file next to the player. You can share it."
+msgstr "Кнопки, цвета, клавиши и ваш собственный фон хранятся в файле custom.json рядом с плеером. Им можно поделиться."
+
+msgid "Undo last change"
+msgstr "Отменить последнее изменение"
+
+msgid "Standard look"
+msgstr "Обычный вид"
+
+msgid "Keys"
+msgstr "Клавиши"
+
+msgid "Space"
+msgstr "Пробел"
+
+msgid "play or pause"
+msgstr "включить или поставить на паузу"
+
+msgid "previous and next track"
+msgstr "предыдущий и следующий трек"
+
+msgid "volume"
+msgstr "громкость"
+
+msgid "Arrows, Enter"
+msgstr "Стрелки, Enter"
+
+msgid "move between covers and open them"
+msgstr "переходить по обложкам и открывать их"
+
+msgid "search"
+msgstr "поиск"
+
+msgid "add to the last playlist"
+msgstr "добавить в последний плейлист"
+
+msgid "add to Favorites"
+msgstr "добавить в «Избранное»"
+
+msgid "Right-click"
+msgstr "Правая кнопка мыши"
+
+msgid "track menu"
+msgstr "меню трека"
+
+msgid "open a copied link"
+msgstr "открыть скопированную ссылку"
+
+msgid "big player"
+msgstr "большой плеер"
+
+msgid "full screen"
+msgstr "на весь экран"
+
+msgid "window size: regular, column, strip"
+msgstr "размер окна: обычное, столбик, полоска"
+
+msgid "shuffle, repeat, mute"
+msgstr "перемешать, повтор, без звука"
+
+msgid "change background"
+msgstr "сменить фон"
+
+msgid "move buttons"
+msgstr "расставить кнопки"
+
+msgid "assistant"
+msgstr "помощник"
+
+msgid "Home and My Music"
+msgstr "главная и «Моя музыка»"
+
+msgid "refresh"
+msgstr "обновить"
+
+msgid "Lullaby SC {}. An open source project, not affiliated with SoundCloud."
+msgstr "Lullaby SC {}. Проект с открытым кодом, не связан с SoundCloud."
+
+msgid "Sign in to SoundCloud"
+msgstr "Вход в SoundCloud"
+
+msgid "The player does not see your password"
+msgstr "Плеер не видит ваш пароль"
+
+msgid "Opening the form"
+msgstr "Открываю форму"
+
+msgid "Checking your sign-in"
+msgstr "Проверяю вход"
+
+msgid "A music player for SoundCloud"
+msgstr "Музыкальный плеер для SoundCloud"
+
+msgid "Sign in to your SoundCloud account to start. Your playlists, likes and recommendations will appear here."
+msgstr "Чтобы начать, войдите в свой аккаунт SoundCloud. Здесь появятся ваши плейлисты, лайки и рекомендации."
+
+msgid "Sign in to SoundCloud to start. Your playlists and likes will appear here."
+msgstr "Чтобы начать, войдите в SoundCloud. Здесь появятся ваши плейлисты и лайки."
+
+msgid "No account? Create one in the same form."
+msgstr "Нет аккаунта? Создайте его в этой же форме."
+
+msgid "SoundCloud does not answer. Check your internet connection and try again"
+msgstr "SoundCloud не отвечает. Проверьте подключение к интернету и попробуйте снова"
+
+msgid "Try again"
+msgstr "Попробовать снова"
+
+msgid "Another assistant"
+msgstr "Другой помощник"
+
+msgid "Describe in words what to change, and the assistant will rearrange the player for you. Choose who will help:"
+msgstr "Опишите словами, что изменить, и помощник перестроит плеер за вас. Выберите, кто будет помогать:"
+
+msgid "Using another program with MCP support? Copy the settings and paste them into its configuration file."
+msgstr "Пользуетесь другой программой с поддержкой MCP? Скопируйте настройки и вставьте их в файл ее конфигурации."
+
+msgid "Copy settings"
+msgstr "Скопировать настройки"
+
+msgid "The app for {} was not found on this computer. Install it, sign in there and click Check."
+msgstr "Приложение для {} не найдено на этом компьютере. Установите его, войдите в аккаунт и нажмите «Проверить»."
+
+msgid "The player does not need your password or key: it talks to the installed app."
+msgstr "Пароль и ключ плееру не нужны: он обращается к установленному приложению."
+
+msgid "Get the app"
+msgstr "Скачать приложение"
+
+msgid "Check"
+msgstr "Проверить"
+
+msgid "Enter the address of the service and the key, if it needs one."
+msgstr "Введите адрес сервиса и ключ, если он нужен."
+
+msgid "Get a key on the website, copy it and paste it here."
+msgstr "Получите ключ на сайте, скопируйте его и вставьте сюда."
+
+msgid "Start {} and download any model there. Then click Connect."
+msgstr "Запустите {} и скачайте там любую модель. Затем нажмите «Подключить»."
+
+msgid "Service address"
+msgstr "Адрес сервиса"
+
+msgid "Key"
+msgstr "Ключ"
+
+msgid "Connecting"
+msgstr "Подключаю"
+
+msgid "Get a key"
+msgstr "Получить ключ"
+
+msgid "The key is kept in Windows Credential Manager and is sent only to this service."
+msgstr "Ключ хранится в диспетчере учетных данных Windows и отправляется только в этот сервис."
+
+msgid "What should be changed in the player: buttons, colors, keys, background?"
+msgstr "Что изменить в плеере: кнопки, цвета, клавиши, фон?"
+
+msgid "The assistant changes only the look. It has no access to your account and files."
+msgstr "Помощник меняет только внешний вид. Доступа к вашему аккаунту и файлам у него нет."
+
+msgid "Make a night look: darker, calmer, with large covers"
+msgstr "Сделайте ночной вид: темнее, спокойнее, с крупными обложками"
+
+msgid "Add a Sleep button: quieter, and pause in 30 minutes"
+msgstr "Добавьте кнопку «Сон»: тише и пауза через 30 минут"
+
+msgid "Draw a live background that looks like rain outside the window"
+msgstr "Нарисуйте живой фон, похожий на дождь за окном"
+
+msgid "Stop"
+msgstr "Остановить"
+
+msgid "Wait for the answer"
+msgstr "Дождитесь ответа"
+
+msgid "What to change?"
+msgstr "Что изменить?"
+
+msgid "Message to the assistant"
+msgstr "Сообщение помощнику"
+
+msgid "LIBRARY"
+msgstr "БИБЛИОТЕКА"
+
+msgid "STORE"
+msgstr "МАГАЗИН"
+
+msgid "COMMUNITY"
+msgstr "СООБЩЕСТВО"
+
+msgid "Launch"
+msgstr "Запустить"
+
+msgid "Add to favorites"
+msgstr "Добавить в избранное"
+
+msgid "Manage"
+msgstr "Управление"
+
+msgid "Properties"
+msgstr "Свойства"
+
+msgid "Browse local files"
+msgstr "Просмотреть локальные файлы"
+
+msgid "Uninstall"
+msgstr "Удалить с устройства"
+
+msgid "Open Steam"
+msgstr "Откройте Steam"
+
+msgid "Go to the Library tab at the top of the window."
+msgstr "Перейдите на вкладку «Библиотека» вверху окна."
+
+msgid "Find Wallpaper Engine"
+msgstr "Найдите Wallpaper Engine"
+
+msgid "Right-click it in the list, then choose Manage and Browse local files."
+msgstr "Нажмите на него в списке правой кнопкой мыши, затем выберите «Управление» и «Просмотреть локальные файлы»."
+
+msgid "Copy the folder address"
+msgstr "Скопируйте адрес папки"
+
+msgid "Click the address bar at the top of the window that opened and press Ctrl + C."
+msgstr "Нажмите на адресную строку вверху открывшегося окна, затем Ctrl + C."
+
+msgid "Paste the address here"
+msgstr "Вставьте адрес сюда"
+
+msgid "Return to the player, press Ctrl + V in the field and click Connect. You can also pick the folder by hand."
+msgstr "Вернитесь в плеер, нажмите в поле Ctrl + V и затем «Подключить». Папку можно выбрать и вручную."
+
+msgid "Pick a wallpaper"
+msgstr "Выберите обои"
+
+msgid "Your video wallpapers will appear as tiles. Click any of them, and it will become the background."
+msgstr "Ваши видеообои появятся плитками. Нажмите на любую, и она станет фоном."
+
+msgid "Next"
+msgstr "Далее"
+
+msgid "Seek"
+msgstr "Перемотка"
+
+msgid "Scroll back"
+msgstr "Листать назад"
+
+msgid "Scroll forward"
+msgstr "Листать вперед"
+
+msgid "Press Space to start"
+msgstr "Нажмите пробел, чтобы начать"
+
+msgid "Full window"
+msgstr "Обычное окно"
+
+msgid "Playlist name"
+msgstr "Название плейлиста"
+
+msgid "Save"
+msgstr "Сохранить"
+
+msgid "Untitled"
+msgstr "Без названия"
+
+msgid "Similar tracks"
+msgstr "Похожие треки"
+
+msgid "Liked tracks"
+msgstr "Понравившиеся треки"
+
+msgid "Listening history"
+msgstr "История прослушивания"
+
+msgid "Mixed for {}"
+msgstr "Микс для {}"
+
+msgid "Your Mix {}"
+msgstr "Ваш микс {}"
+
+msgid "Tracks that defined your year"
+msgstr "Треки вашего года"
+
+msgid "Your tracks"
+msgstr "Ваши треки"
+
+msgid "Following"
+msgstr "Подписки"
+
+msgid "More of what you like"
+msgstr "Еще из того, что вы любите"
+
+msgid "Recently Played"
+msgstr "Недавно играло"
+
+msgid "Albums for you"
+msgstr "Альбомы для вас"
+
+msgid "Made for you"
+msgstr "Собрано для вас"
+
+msgid "Curated by SoundCloud"
+msgstr "Выбор SoundCloud"
+
+msgid "Play it back"
+msgstr "Включите еще раз"
+
+msgid "Artists to watch out for"
+msgstr "Артисты, за которыми стоит следить"
+
+msgid "Trending by genre"
+msgstr "Популярное по жанрам"
+
+msgid "Discover with Stations"
+msgstr "Новое на станциях"
+
+msgid "Artist station"
+msgstr "Станция артиста"
+
+msgid "Track station"
+msgstr "Станция трека"
+
+msgid "Daily Drops"
+msgstr "Новинки дня"
+
+msgid "Weekly Wave"
+msgstr "Волна недели"
+
+msgid "New!"
+msgstr "Новое!"
+
+msgid "Trending"
+msgstr "Популярное"
+
+msgid "All Genres"
+msgstr "Все жанры"
+
+msgid "Added to the player"
+msgstr "Добавлено в плеер"
+
+msgid "No background"
+msgstr "Без фона"
+
+msgid "Aurora"
+msgstr "Сияние"
+
+msgid "Haze"
+msgstr "Дымка"
+
+msgid "Silk"
+msgstr "Шелк"
+
+msgid "Ink"
+msgstr "Чернила"
+
+msgid "Waves"
+msgstr "Волны"
+
+msgid "Deep water"
+msgstr "Глубина"
+
+msgid "Sparks"
+msgstr "Искры"
+
+msgid "Stars"
+msgstr "Звезды"
+
+msgid "Rain"
+msgstr "Дождь"
+
+msgid "Snowfall"
+msgstr "Снегопад"
+
+msgid "Sunset"
+msgstr "Закат"
+
+msgid "City lights"
+msgstr "Огни города"
+
+msgid "Vinyl"
+msgstr "Винил"
+
+msgid "Your background"
+msgstr "Ваш фон"
+
+msgid "Your picture"
+msgstr "Ваша картинка"
+
+msgid "Your video"
+msgstr "Ваше видео"
+
+msgid "The model does not answer. Start the program and try again"
+msgstr "Модель не отвечает. Запустите программу и попробуйте снова"
+
+msgid "The assistant does not answer. Check the internet connection"
+msgstr "Помощник не отвечает. Проверьте подключение к интернету"
+
+msgid "The key did not fit. Copy it again"
+msgstr "Ключ не подошел. Скопируйте его еще раз"
+
+msgid "The limit or the balance of this assistant has run out. Try again later"
+msgstr "У этого помощника закончился лимит или баланс. Попробуйте позже"
+
+msgid "This model cannot change settings. Choose another one"
+msgstr "Эта модель не умеет менять настройки. Выберите другую"
+
+msgid "There is no such model or address. Check the connection"
+msgstr "Такой модели или адреса нет. Проверьте подключение"
+
+msgid "The assistant is overloaded now. Try again later"
+msgstr "Помощник сейчас перегружен. Попробуйте позже"
+
+msgid "The assistant refused the request, code {}"
+msgstr "Помощник отклонил запрос, код {}"
+
+msgid "{} was not found on this computer"
+msgstr "На этом компьютере нет {}"
+
+msgid "The assistant answered with something unclear. Try another model"
+msgstr "Помощник ответил непонятно. Попробуйте другую модель"
+
+msgid "The assistant did not answer. Try again"
+msgstr "Помощник не ответил. Попробуйте снова"
+
+msgid "The assistant got confused. Ask in other words"
+msgstr "Помощник запутался. Попросите другими словами"
+
+msgid "{} did not start"
+msgstr "Не запустилось: {}"
+
+msgid "The assistant could not reach the player. Close this window and try again"
+msgstr "Помощник не смог подключиться к плееру. Закройте это окошко и попробуйте снова"
+
+msgid "The assistant is not signed in. Open its app, sign in and come back"
+msgstr "Помощник не вошел в аккаунт. Откройте его приложение, войдите и возвращайтесь"
+
+msgid "Waveform"
+msgstr "Волна трека"
+
+msgid "Sections"
+msgstr "Разделы"
+
+msgid "Now playing"
+msgstr "Сейчас играет"
+
+msgid "Time"
+msgstr "Время"
+
+msgid "Account"
+msgstr "Аккаунт"
+
+msgid "Favorites"
+msgstr "Избранное"
+
+msgid "Your button"
+msgstr "Ваша кнопка"
+
+msgid "New playlist"
+msgstr "Новый плейлист"
+
+msgid "Play next"
+msgstr "Играть следующим"
+
+msgid "Remove from this playlist"
+msgstr "Убрать из этого плейлиста"
+
+msgid "Go to artist"
+msgstr "Перейти к артисту"
+
+msgid "Sign out"
+msgstr "Выйти"
+
+msgid "Could not save the playlists. Check the free space on the disk"
+msgstr "Не удалось сохранить плейлисты. Проверьте свободное место на диске"
+
+msgid "Already in the playlist: {}"
+msgstr "Уже в плейлисте: {}"
+
+msgid "This playlist is full. Create a new one"
+msgstr "Этот плейлист заполнен. Создайте новый"
+
+msgid "Added to the playlist: {}"
+msgstr "Добавлено в плейлист: {}"
+
+msgid "Change"
+msgstr "Изменить"
+
+msgid "Removed from the playlist: {}"
+msgstr "Убрано из плейлиста: {}"
+
+msgid "Turn on a track first"
+msgstr "Сначала включите трек"
+
+msgid "Already in Favorites"
+msgstr "Уже в «Избранном»"
+
+msgid "Playlist created: {}"
+msgstr "Плейлист создан: {}"
+
+msgid "New name: {}"
+msgstr "Новое название: {}"
+
+msgid "Playlist deleted: {}"
+msgstr "Плейлист удален: {}"
+
+msgid "The playlist is back"
+msgstr "Плейлист вернулся"
+
+msgid "SoundCloud asks you to sign in again"
+msgstr "SoundCloud просит войти заново"
+
+msgid "SoundCloud does not answer right now. Wait a little and try again"
+msgstr "SoundCloud сейчас не отвечает. Подождите немного и попробуйте снова"
+
+msgid "Could not reach SoundCloud. Check the internet connection"
+msgstr "Нет связи с SoundCloud. Проверьте подключение к интернету"
+
+msgid "n/a"
+msgstr "недоступен"
+
+msgid "preview"
+msgstr "отрывок"
+
+msgid "Album, {}"
+msgstr "Альбом, {}"
+
+msgid "Tracks: {}"
+msgstr "Треков: {}"
+
+msgid "There are no tracks here that can be played"
+msgstr "Здесь нет треков, которые можно включить"
+
+msgid "The tracks are still loading"
+msgstr "Треки еще загружаются"
+
+msgid "This track is not available in your country"
+msgstr "Этот трек недоступен в вашей стране"
+
+msgid "The sound is starting, the track will turn on by itself"
+msgstr "Звук запускается, трек включится сам"
+
+msgid "Looking for similar tracks, one moment"
+msgstr "Ищу похожие треки, подождите секунду"
+
+msgid "This is the last track"
+msgstr "Это последний трек"
+
+msgid "Similar to {}"
+msgstr "Похоже на {}"
+
+msgid "This track does not play, turning on the next one"
+msgstr "Этот трек не включается, играю следующий"
+
+msgid "The track does not play. Try another one or check the internet connection"
+msgstr "Трек не включается. Попробуйте другой или проверьте подключение к интернету"
+
+msgid "Could not save Favorites. Check the free space on the disk"
+msgstr "Не удалось сохранить «Избранное». Проверьте свободное место на диске"
+
+msgid "Removed from Favorites"
+msgstr "Убрано из «Избранного»"
+
+msgid "Added to Favorites"
+msgstr "Добавлено в «Избранное»"
+
+msgid "Search: {}"
+msgstr "Поиск: {}"
+
+msgid "Nothing was found. Check the spelling or look on another tab"
+msgstr "Ничего не нашлось. Проверьте написание или загляните на другую вкладку"
+
+msgid "Could not save the library. Check the free space on the disk"
+msgstr "Не удалось сохранить библиотеку. Проверьте свободное место на диске"
+
+msgid "Added to My Music"
+msgstr "Добавлено в «Мою музыку»"
+
+msgid "Removed from My Music"
+msgstr "Убрано из «Моей музыки»"
+
+msgid "Copy a SoundCloud link and try again"
+msgstr "Скопируйте ссылку на SoundCloud и попробуйте снова"
+
+msgid "The sign-in form did not open. Restart the player"
+msgstr "Форма входа не открылась. Перезапустите плеер"
+
+msgid "You are signed out"
+msgstr "Вы вышли из аккаунта"
+
+msgid "Refreshing"
+msgstr "Обновляю"
+
+msgid "The sleep timer is off"
+msgstr "Таймер сна выключен"
+
+msgid "The music will stop in {} min"
+msgstr "Музыка остановится через {} мин"
+
+msgid "Shuffle is on"
+msgstr "Перемешиваю"
+
+msgid "Playing in order"
+msgstr "Играю по порядку"
+
+msgid "Repeat is off"
+msgstr "Повтор выключен"
+
+msgid "Repeating the list"
+msgstr "Повторяю список"
+
+msgid "Repeating the track"
+msgstr "Повторяю трек"
+
+msgid "Your previous sign-in is busy with another copy of the player. Restart the computer or sign in again"
+msgstr "Прежний вход занят другой копией плеера. Перезагрузите компьютер или войдите снова"
+
+msgid "Windows is missing the Microsoft WebView2 component. Install it from microsoft.com and open the player again"
+msgstr "В Windows нет компонента Microsoft WebView2. Установите его с сайта microsoft.com и откройте плеер снова"
+
+msgid "The sound did not start. Close the player and open it again"
+msgstr "Звук не запустился. Закройте плеер и откройте снова"
+
+msgid "The build file is damaged, the standard look is on. A copy is in custom.broken.json"
+msgstr "Файл сборки поврежден, включен обычный вид. Копия лежит в custom.broken.json"
+
+msgid "The settings are copied"
+msgstr "Настройки скопированы"
+
+msgid "The clipboard is busy, try again"
+msgstr "Буфер обмена занят, попробуйте снова"
+
+msgid "There is no background of your own yet. Ask the assistant to make one"
+msgstr "Своего фона пока нет. Попросите помощника его придумать"
+
+msgid "Add"
+msgstr "Добавить"
+
+msgid "Choose videos or pictures for the background"
+msgstr "Выберите видео или картинки для фона"
+
+msgid "Videos and pictures"
+msgstr "Видео и картинки"
+
+msgid "Could not open {}. Windows does not know this format, try mp4"
+msgstr "Не удалось открыть {}. Windows не знает этот формат, попробуйте mp4"
+
+msgid "Files that did not open: {}. Try mp4"
+msgstr "Не удалось открыть файлов: {}. Попробуйте mp4"
+
+msgid "Removed from the list. The file itself stays where it was"
+msgstr "Убрано из списка. Сам файл остался на месте"
+
+msgid "The video card cannot draw this formula. Aurora is on instead"
+msgstr "Видеокарта не может нарисовать эту формулу. Вместо нее включено «Сияние»"
+
+msgid "This background cannot be opened: the file is missing or the format is not supported. Aurora is on instead"
+msgstr "Этот фон не открывается: файла нет или формат не поддерживается. Вместо него включено «Сияние»"
+
+msgid "Paste the address of the folder into the field above, or click Choose folder"
+msgstr "Вставьте адрес папки в поле выше или нажмите «Выбрать папку»"
+
+msgid "This does not look like a folder address. It should start with a disk letter, for example D:\\Steam"
+msgstr "Это не похоже на адрес папки. Он должен начинаться с буквы диска, например D:\\Steam"
+
+msgid "There is no such folder on this computer. Check the address"
+msgstr "Такой папки на этом компьютере нет. Проверьте адрес"
+
+msgid "Choose the wallpaper_engine folder"
+msgstr "Выберите папку wallpaper_engine"
+
+msgid "The wallpaper folder is not available now. Connect the disk or choose the folder again"
+msgstr "Папка с обоями сейчас недоступна. Подключите диск или выберите папку заново"
+
+msgid "Wallpapers found: {}, but none of them is a video. Only Wallpaper Engine itself can draw the other kinds"
+msgstr "Найдено обоев: {}, но видео среди них нет. Другие виды рисует только сам Wallpaper Engine"
+
+msgid "There are no wallpapers in this folder. You need the wallpaper_engine folder from Steam"
+msgstr "В этой папке нет обоев. Нужна папка wallpaper_engine из Steam"
+
+msgid "Video wallpapers: {}"
+msgstr "Видеообоев: {}"
+
+msgid "Video wallpapers: {}. Other kinds, which only Wallpaper Engine itself can draw: {}"
+msgstr "Видеообоев: {}. Других видов, которые рисует только сам Wallpaper Engine: {}"
+
+msgid "Wallpaper Engine is disconnected. Its files are untouched"
+msgstr "Wallpaper Engine отключен. Его файлы не тронуты"
+
+msgid "Not found yet. If you have just installed the app, restart the player"
+msgstr "Пока не найдено. Если вы только что установили приложение, перезапустите плеер"
+
+msgid "Check the address. It should start with https://"
+msgstr "Проверьте адрес. Он должен начинаться с https://"
+
+msgid "Paste the key into the field"
+msgstr "Вставьте ключ в поле"
+
+msgid "Connected, but there are no models yet. Download one and try again"
+msgstr "Подключено, но моделей пока нет. Скачайте любую и попробуйте снова"
+
+msgid "Windows did not save the key. You will have to enter it again next time"
+msgstr "Windows не удалось сохранить ключ. В следующий раз его придется ввести заново"
+
+msgid "Model"
+msgstr "Модель"
+
+msgid "Thinking"
+msgstr "Думаю"
+
+msgid "The assistant has been silent for too long. Try again"
+msgstr "Помощник слишком долго молчит. Попробуйте снова"
+
+msgid "The assistant closed right after the start. Check that its app works on its own"
+msgstr "Помощник закрылся сразу после запуска. Проверьте, что его приложение работает само по себе"
+
+msgid "Stopped"
+msgstr "Остановлено"
+
+msgid "Changing the player"
+msgstr "Меняю плеер"
+
+msgid "The assistant closed without answering. Check that its app is up to date and you are signed in there"
+msgstr "Помощник закрылся, не ответив. Проверьте, что его приложение обновлено и вы вошли в аккаунт"
+
+msgid "Undone"
+msgstr "Отменено"
+
+msgid "Nothing to undo"
+msgstr "Отменять нечего"
+
+msgid "The standard look is on. Click Undo last change to return yours"
+msgstr "Включен обычный вид. Чтобы вернуть свой, нажмите «Отменить последнее изменение»"
+
+msgid "The custom.json file has a mistake, so the look has not changed"
+msgstr "В файле custom.json ошибка, поэтому вид не изменился"
+
+msgid "Through the Claude Code app"
+msgstr "Через приложение Claude Code"
+
+msgid "Through the Codex app"
+msgstr "Через приложение Codex"
+
+msgid "With a Google key"
+msgstr "С ключом Google"
+
+msgid "With an OpenAI key"
+msgstr "С ключом OpenAI"
+
+msgid "One key for hundreds of models"
+msgstr "Один ключ для сотен моделей"
+
+msgid "Works on this computer, no key"
+msgstr "Работает на этом компьютере, без ключа"
+
+msgid "Any address compatible with OpenAI"
+msgstr "Любой адрес, совместимый с OpenAI"
+
+msgid "Another service"
+msgstr "Другой сервис"
+
+msgid "Move the picture with the mouse and zoom with the wheel"
+msgstr "Двигайте картинку мышью и приближайте колесиком"
+
+msgid "Zoom"
+msgstr "Масштаб"
+
+msgid "Auto"
+msgstr "Авто"
+
+msgid "Whole picture"
+msgstr "Целиком"
+
+msgid "Cancel"
+msgstr "Отмена"
+
+msgid "Adjust the frame"
+msgstr "Настроить кадр"
+
+msgid "Put a picture or a video in the background first"
+msgstr "Сначала поставьте на фон картинку или видео"
+
+msgid "Remove Lullaby SC"
+msgstr "Удаление Lullaby SC"
+
+msgid "Install Lullaby SC"
+msgstr "Установка Lullaby SC"
+
+msgid "The player is already installed. Your settings and playlists will stay."
+msgstr "Плеер уже установлен. Ваши настройки и плейлисты останутся на месте."
+
+msgid "Install to"
+msgstr "Папка для плеера"
+
+msgid "Shortcut on the desktop"
+msgstr "Ярлык на рабочем столе"
+
+msgid "Add to the Start menu"
+msgstr "Добавить в меню «Пуск»"
+
+msgid "Open the player right after installation"
+msgstr "Открыть плеер сразу после установки"
+
+msgid "Start together with Windows"
+msgstr "Запускать вместе с Windows"
+
+msgid "Installing"
+msgstr "Устанавливаю"
+
+msgid "Update"
+msgstr "Обновить"
+
+msgid "Install"
+msgstr "Установить"
+
+msgid "Version {}. Administrator rights are not needed."
+msgstr "Версия {}. Права администратора не нужны."
+
+msgid "Remove the player from this computer?"
+msgstr "Удалить плеер с этого компьютера?"
+
+msgid "The program and its shortcuts will be deleted. Your SoundCloud account will not change."
+msgstr "Удалятся программа и ее ярлыки. Ваш аккаунт SoundCloud не изменится."
+
+msgid "Also delete my settings, playlists and sign-in"
+msgstr "Удалить также мои настройки, плейлисты и вход"
+
+msgid "They cannot be restored"
+msgstr "Восстановить их будет нельзя"
+
+msgid "They will stay in case you install the player again"
+msgstr "Останутся на случай, если вы поставите плеер снова"
+
+msgid "Delete"
+msgstr "Удалить"
+
+msgid "Deleting"
+msgstr "Удаляю"
+
+msgid "Keep the player"
+msgstr "Оставить плеер"
+
+msgid "The player is deleted"
+msgstr "Плеер удален"
+
+msgid "Done, the player is installed"
+msgstr "Готово, плеер установлен"
+
+msgid "Nothing of it is left on this computer."
+msgstr "На компьютере от него ничего не осталось."
+
+msgid "Your settings and playlists are still in its folder."
+msgstr "Ваши настройки и плейлисты остались в его папке."
+
+msgid "Open it with the shortcut on the desktop."
+msgstr "Открывайте его ярлыком на рабочем столе."
+
+msgid "You will find it in the Start menu."
+msgstr "Вы найдете его в меню «Пуск»."
+
+msgid "It is in the folder you have chosen."
+msgstr "Он лежит в выбранной папке."
+
+msgid "Open Lullaby SC"
+msgstr "Открыть Lullaby SC"
+
+msgid "Lullaby SC is open right now. Close it and try again"
+msgstr "Lullaby SC сейчас открыт. Закройте его и попробуйте снова"
+
+msgid "There is not enough space on this disk. Choose another folder"
+msgstr "На этом диске не хватает места. Выберите другую папку"
+
+msgid "Windows does not allow writing to this folder. Choose another one"
+msgstr "Windows не разрешает запись в эту папку. Выберите другую"
+
+msgid "It did not work: {}"
+msgstr "Не получилось: {}"
+
+msgid "Choose a folder for the player"
+msgstr "Выберите папку для плеера"
+
+msgid "The player cannot be put into this folder. Choose another one"
+msgstr "В эту папку плеер поставить нельзя. Выберите другую"

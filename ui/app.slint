@@ -1,0 +1,984 @@
+import "../assets/Onest.ttf";
+import { Track, Shelf, Block, Wall, Own, Line, Choice, Look, Icons, Art, IconButton, Bar, Wave, Pill, Act, Flip, Page, Walls, Mark, Chip, Field, Rows, Cards } from "kit.slint";
+import { Mini } from "mini.slint";
+import { Popover } from "pop.slint";
+import { Chat } from "chat.slint";
+import { Guide } from "guide.slint";
+import { Back, Crop } from "crop.slint";
+import { Gate } from "gate.slint";
+import { Setup } from "setup.slint";
+export { Track, Shelf, Block, Wall, Own, Line, Choice, Look, Setup }
+
+// Всё, из чего собирается интерфейс. Каждый блок существует в одном экземпляре.
+@rust-attr(derive(serde::Serialize, serde::Deserialize))
+export enum Part { play, prev, next, shuffle, repeat, volume, now, time, search, tabs, look, account, paste, full, sleep, scene, refresh, wave, heart, add, helper, user1, user2, user3, user4, user5, user6 }
+export struct Piece { part: Part, x: length, y: length, w: length, h: length, stash: bool, own: int }
+export struct Dot { x: length, y: length }
+
+component Head inherits Text { font-size: 16px; font-weight: 700; color: white; height: 38px; vertical-alignment: bottom; }
+component Small inherits Text { wrap: word-wrap; font-size: 13px; color: #ffffffb8; }
+
+export component App inherits Window {
+    title: heading;
+    icon: festive ? @image-url("../assets/icon-ny.png") : @image-url("../assets/icon.png");
+    preferred-width: 1180px; preferred-height: 780px;
+    min-width: 150px; min-height: 56px;
+    always-on-top: on-top;
+    default-font-family: "Onest";
+    default-font-size: 15px;
+
+    // 0 обычное окно, 1 узкий столбик, 2 маленькое окошко. Те же границы, что в layout.rs.
+    out property <int> form: root.height < 440px ? 2 : root.width < 720px ? 1 : 0;
+    in property <string> heading: "Lullaby SC";
+    in property <string> version;
+    in property <bool> festive;
+    in property <bool> on-top;
+    in property <bool> behind: true;
+    in property <int> snow;             // 0 сам по календарю, 1 включен, 2 выключен
+    in property <string> lang;
+    callback flip-top();
+    callback flip-behind();
+    callback flip-snow();
+    callback pick-lang(string);
+    callback fit(int);
+
+    // ---------- музыка ----------
+    in property <[Shelf]> shelves;
+    in property <[Block]> home;
+    in property <[Block]> mine;
+    in-out property <int> screen: 0;    // 0 главная, 1 моя музыка, 2 открытая лента, 3 поиск
+    in-out property <int> tab: 0;
+    in-out property <int> current: 0;
+    in property <string> crumb;
+    in property <int> playing-shelf: -1;
+    in property <int> playing-track: -1;
+    in property <Track> now;
+    in property <Track> after;
+    in property <Track> before;
+    in property <bool> playing;
+    in property <bool> waiting;
+    in property <float> progress;
+    in property <float> seconds;
+    in property <string> time-now;
+    in property <string> time-all;
+    in property <image> wave;
+    in property <bool> has-wave;
+    in-out property <float> volume: 0.45;
+    in property <bool> shuffle;
+    in property <int> repeat;
+    in property <int> sleep-min;
+    in property <string> message;
+    in property <string> message-action;
+    callback message-do();
+    in property <string> user;
+    in property <bool> home-busy: true;
+    callback play(int, int);
+    callback enqueue(int, int);
+    callback toggle();
+    callback next();
+    callback prev();
+    callback seek(float);
+    callback set-volume(float);
+    callback set-shuffle();
+    callback set-repeat();
+    callback set-sleep();
+    in property <bool> collected;
+    callback collect();
+    callback keep(int);
+    callback drop-shelf(int);
+    callback rename-list(int);
+    callback delete-list(int);
+    callback open-item(int, int, int);
+    callback start-item(int, int, int);
+    callback cards(int, int, int, int);
+    callback open-playing();
+    callback refresh();
+    callback rows-shown(int, int);
+    callback paste();
+    callback retry(int);
+    callback moved-to(int);
+    callback resized();
+    callback fullscreen(bool);
+
+    // ---------- поиск ----------
+    in property <bool> from-search;     // список открыли из результатов
+    in-out property <int> hunt;         // 0 треки, 1 плейлисты, 2 альбомы, 3 артисты
+    in property <bool> hunt-busy;
+    in property <string> hunt-note;
+    in property <[Track]> found-tracks;
+    in property <int> found-id: -1;
+    in property <[Shelf]> found-cards;
+    callback search(string);
+    callback hunt-tab(int);
+    callback hunt-more();
+    callback hunt-open(int);
+    callback hunt-start(int);
+    callback hunt-shown(int, int);
+    callback found-rows(int, int);
+
+    // ---------- плейлисты и всплывающее окошко ----------
+    in-out property <int> pop;
+    in property <string> pop-title;
+    in property <string> pop-text;
+    in property <[Choice]> pop-items;
+    in property <length> pop-x;
+    in property <length> pop-y;
+    callback pop-pick(int);
+    callback pop-name(string);
+    callback pop-close();
+    callback add-track(int, int, length, length);
+    callback row-menu(int, int, length, length);
+    callback add-now(length, length);
+    callback quick-add();
+
+    // ---------- вход ----------
+    in property <int> door;             // 0 закрыт, 1 открывается, 2 виден
+    callback account(length, length);
+    // Без входа плеер закрыт: 0 открыт, 1 вход проверяется, 2 нужно войти.
+    in property <int> gate;
+    in property <bool> gate-lost;
+    in property <string> gate-note;
+    in property <string> gate-why;
+    callback gate-again();
+    callback gate-fit();
+    // Широкому окну рассказ о плеере идёт слева от формы, узкому над ней.
+    property <bool> gate-wide: root.width >= 860px;
+    property <length> gate-top: gate-wide ? 0px : root.height > 600px ? 124px : 52px;
+    out property <length> door-w: min(420px, root.width - 16px);
+    out property <length> door-h: min(660px, root.height - 16px - gate-top);
+    out property <length> door-x: gate-wide ? (root.width - door-w - 386px) / 2 + 386px : (root.width - door-w) / 2;
+    out property <length> door-y: gate-top + (root.height - gate-top - door-h) / 2;
+
+    // ---------- вид ----------
+    in property <image> backdrop;
+    in property <bool> has-backdrop;
+    in-out property <float> shade: 0.35;
+    // Настройка кадра и то, как лежит картинка, если видеокарты нет.
+    in property <bool> framing;
+    in property <bool> frame-auto;
+    in property <float> frame-zoom;
+    in property <image> view-soft;
+    in property <float> view-x; in property <float> view-y; in property <float> view-w: 1; in property <float> view-h: 1;
+    callback frame-start();
+    callback frame-drag(float, float);
+    callback frame-wheel(float, float, float);
+    callback frame-slide(float);
+    callback frame-fit(bool);
+    callback frame-end(bool);
+    in-out property <float> snowfall: 0.5;
+    in-out property <float> snow-density: 0.5;
+    // Снег сейчас виден: включено настроение или выбран зимний фон.
+    property <bool> snowy: !Look.light && (festive || wall-on == 10);
+    in property <bool> busy-backdrop;   // картинка или видео: текст прикрываем сильнее
+    in property <color> now-tint: #2c2838;
+    in property <color> now-accent: #cfc3f2;
+    in property <bool> radio;
+    in property <bool> pulse;
+    in property <[Wall]> walls;
+    in property <[Wall]> engine;
+    in property <int> wall-on;
+    in property <int> engine-on: -1;
+    in-out property <bool> panel;
+    callback panel-opened();
+    callback pick-wall(int);
+    callback pick-engine(int);
+    in property <[Wall]> own-walls;
+    in property <int> own-on: -1;
+    callback pick-own(int);
+    callback drop-own(int);
+    in property <string> engine-note;
+    in property <int> engine-total;
+    in property <bool> engine-busy;
+    callback engine-connect(string);
+    callback engine-folder();
+    callback engine-more();
+    callback engine-drop();
+    in-out property <bool> guide;
+
+    // ---------- сборка под себя и помощник ----------
+    in property <bool> own-colors;
+    in property <[Own]> own;
+    callback run-own(int);
+    callback own-key(string, bool, bool, bool) -> bool;
+    callback custom-undo();
+    callback custom-reset();
+    in-out property <bool> helper-open;
+    in property <int> helper-step;
+    in property <[Choice]> brains;
+    in property <string> helper-name;
+    in property <string> helper-model;
+    in property <string> helper-note;
+    in property <bool> helper-linking;
+    in property <bool> helper-wants-key;
+    in property <bool> helper-wants-address;
+    in property <bool> helper-has-site;
+    in property <bool> helper-busy;
+    in property <string> helper-status;
+    in property <[Line]> lines;
+    callback helper-opened();
+    callback helper-closed();
+    callback helper-pick(int);
+    callback helper-check();
+    callback helper-connect(string, string);
+    callback helper-site();
+    callback helper-change();
+    callback helper-copy();
+    callback helper-models(length, length);
+    callback helper-ask(string);
+    callback helper-stop();
+    callback set-shade(float);
+    callback set-fall(float, float);
+    callback next-scene();
+    callback flip-radio();
+    callback flip-pulse();
+    callback flip-light();
+    callback toned(color, color);
+
+    // ---------- сборка интерфейса ----------
+    in property <[Piece]> pieces;
+    in property <[Dot]> dots;
+    in property <length> cell: 48px;
+    in property <length> area-x; in property <length> area-y; in property <length> area-w: root.width; in property <length> area-h: root.height;
+    in property <length> tray-x; in property <length> tray-y; in property <length> tray-w; in property <length> tray-h;
+    in property <bool> tray-hot;
+    in property <length> aim-x; in property <length> aim-y; in property <length> aim-w; in property <bool> aim-on;
+    in property <bool> arranging;
+    in property <bool> grab-on;
+    in property <bool> grab-held;
+    in property <Part> grab-part;
+    in property <string> grab-name;
+    in property <length> grab-x; in property <length> grab-y;
+    in property <angle> grab-angle;
+    in property <float> grab-sx: 1; in property <float> grab-sy: 1;
+    in property <length> find-x; in property <length> find-y; in property <length> find-w; in property <bool> find-on;
+    in property <length> art-x; in property <length> art-y; in property <length> art-s: 40px;
+    callback arrange-start();
+    callback arrange-done();
+    callback arrange-undo();
+    callback arrange-preset(int);
+    callback grab-down(length, length);
+    callback grab-move(length, length);
+    callback grab-up();
+
+    // Вызывается ровно раз за кадр, пока что-то движется. Нужен только для замера плавности.
+    pure callback probe(float) -> length;
+
+    // Лента: одна анимируемая величина, из неё считаются и обложки, и сдвиг списка.
+    property <float> drag: 0;
+    property <bool> dragging: false;
+    out property <float> pos: current + drag;
+    animate pos { duration: dragging ? 0ms : Look.ms(520ms); easing: cubic-bezier(0.18, 0.9, 0.22, 1); }
+    property <float> away: abs(pos - current);
+    property <Shelf> shelf: shelves[current];
+    out property <color> want-tint: screen == 2 && !own-colors && shelves.length > 0 && !sheet-open ? shelf.tint : now-tint;
+    out property <color> want-accent: screen == 2 && !own-colors && shelves.length > 0 && !sheet-open ? shelf.accent : now-accent;
+    changed want-tint => { toned(want-tint, want-accent); }
+    changed want-accent => { toned(want-tint, want-accent); }
+    property <color> tint: want-tint;
+    property <color> accent: want-accent;
+    animate tint, accent { duration: Look.ms(600ms); easing: ease-out; }
+
+    // ---------- большой плеер ----------
+    in-out property <bool> sheet-open;
+    property <float> pull: 0;
+    property <bool> pulling;
+    out property <float> k: clamp((sheet-open ? 1 : 0) - pull, 0, 1);
+    animate k { duration: pulling ? 0ms : Look.ms(480ms); easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+    property <length> swipe: 0px;
+    property <bool> swiping;
+    animate swipe { duration: swiping ? 0ms : Look.ms(240ms); easing: ease-out; }
+    property <length> big-s: max(90px, min(root.height - 350px, form == 1 ? root.width - 48px : root.width * 0.6, 520px));
+    in-out property <bool> wide;
+    public function go-wide(on: bool) { if on != wide { wide = on; fullscreen(on); } if on { show-sheet(true); } }
+    public function look-for(q: string) { show-sheet(false); if !find-on { peek = true; } find.text = q; pause.running = false; if q == "" { leave-search(); } else { search(q); } }
+    public function talk(on: bool) { if on != helper-open && !(on && gate > 0) { helper-open = on; if on { panel = false; helper-opened(); ask-focus.running = true; } else { helper-closed(); keys.focus(); } } }
+    // Поле ввода появляется только вместе с окошком, поэтому курсор ставим чуть позже.
+    ask-focus := Timer { interval: 60ms; running: false; triggered => { self.running = false; if helper-open { chat.take-focus(); } } }
+
+    property <float> loud-before: 0.45;
+    public function mute() { if volume > 0 { loud-before = volume; volume = 0; } else { volume = loud-before; } }
+    public function louder(by: float) { volume = clamp(volume + by, 0, 1); }
+    changed volume => { set-volume(volume); }
+
+    public function go(to: int) { if to >= 0 && to < shelves.length && to != current { current = to; list.target = 0; moved-to(to); } }
+    public function jump(to: int) { current = to; list.target = 0; }
+    public function scroll-list(by: length) { if screen == 3 { songs.scroll(by); } else { list.scroll(by); } }
+    public function scroll-page(by: length) { if screen == 1 { mine-page.scroll(by); } else { home-page.scroll(by); } }
+    public function slide-row(by: length) { home-page.slide-first(by); }
+    // Из списка, найденного поиском, возвращаемся к результатам, а оттуда уже домой.
+    public function back() { if screen == 2 && from-search { screen = 3; } else if screen == 3 || find.text != "" { leave-search(); } else { screen = tab; } peek = screen == 3 && !find-on; keys.focus(); }
+    public function leave-search() { find.text = ""; pause.running = false; search(""); screen = tab; peek = false; keys.focus(); }
+    public function to-tab(i: int) { tab = i; leave-search(); }
+    public function show-sheet(on: bool) {
+        if on && (gate > 0 || playing-track < 0 || arranging || form == 2) { return; }
+        sheet-open = on; pull = 0;
+        if !on && wide { wide = false; fullscreen(false); }
+        keys.focus();
+    }
+    public function flip(forward: bool) {
+        if turn.running { return; }
+        turn.forward = forward;
+        swipe = forward ? -(big-s + 28px) : big-s + 28px;
+        turn.running = true;
+    }
+    turn := Timer {
+        in-out property <bool> forward;
+        interval: Look.light ? 1ms : 240ms; running: false;
+        triggered => { self.running = false; if self.forward { next(); } else { prev(); } swiping = true; swipe = 0px; swiping = false; }
+    }
+    function step(forward: bool) { if sheet-open { flip(forward); } else if forward { next(); } else { prev(); } }
+    property <bool> peek;   // поиск убран в лоток, но вызван клавишей
+    function ask() { if form < 2 { if !find-on { peek = true; } show-sheet(false); find.focus(); } }
+    public function hunt-top() { songs.target = 0px; sets.target = 0px; }
+    public function talk-focus() { ask-focus.running = true; }
+    public function type-search(q: string) { ask(); find.text = q; pause.running = false; pause.running = true; }
+    // Плеер закрывается: на экране не остаётся ничего открытого.
+    public function shut() { if arranging { arrange-done(); } panel = false; talk(false); guide = false; show-sheet(false); if screen == 3 { leave-search(); } keys.focus(); }
+    changed gate => { if gate > 0 { keys.focus(); } }
+    changed form => { gate-fit(); if form == 2 { if framing { frame-end(true); } panel = false; talk(false); guide = false; show-sheet(false); if arranging { arrange-done(); } } }
+
+    background: tint;
+    if has-backdrop: Back { width: 100%; height: 100%; source: backdrop; soft: view-soft; vx: view-x; vy: view-y; vw: view-w; vh: view-h; }
+    if has-backdrop: Rectangle { background: tint.with-alpha(busy-backdrop ? 0.4 + 0.55 * shade : shade * 0.9); }
+    if has-backdrop && busy-backdrop: Rectangle { background: @linear-gradient(180deg, #00000050 0%, #00000028 40%, #00000070 100%); }
+
+    keys := FocusScope {
+        key-pressed(e) => {
+            if gate > 0 { if gate == 2 && e.text == Key.Return { if form == 2 { fit(0); } else if gate-lost { gate-again(); } } else if e.text == Key.F11 { wide = !wide; fullscreen(wide); } return accept; }
+            if pop > 0 { if e.text == Key.Escape { pop-close(); } return accept; }
+            if framing {
+                if e.text == Key.Escape { frame-end(false); } else if e.text == Key.Return { frame-end(true); }
+                else if e.text == Key.LeftArrow { frame-drag(-0.02, 0); } else if e.text == Key.RightArrow { frame-drag(0.02, 0); } else if e.text == Key.UpArrow { frame-drag(0, -0.02); } else if e.text == Key.DownArrow { frame-drag(0, 0.02); }
+                else if e.text == "+" || e.text == "=" { frame-wheel(0.045, 0.5, 0.5); } else if e.text == "-" { frame-wheel(-0.045, 0.5, 0.5); } else if e.text == "0" { frame-fit(false); }
+                return accept;
+            }
+            if guide { if e.text == Key.Escape { guide = false; } else if e.text == Key.RightArrow || e.text == Key.Return { steps.move(1); } else if e.text == Key.LeftArrow { steps.move(-1); } return accept; }
+            if !arranging && own-key(e.text, e.modifiers.control, e.modifiers.alt, e.modifiers.shift) { return accept; }
+            if e.modifiers.control {
+                if e.text == "v" || e.text == "м" { paste(); return accept; }
+                if e.text == "f" || e.text == "а" { ask(); return accept; }
+                if e.text == "z" || e.text == "я" { arrange-undo(); return accept; }
+                if e.text == Key.RightArrow { step(true); return accept; }
+                if e.text == Key.LeftArrow { step(false); return accept; }
+                if e.text == Key.UpArrow { louder(0.04); return accept; }
+                if e.text == Key.DownArrow { louder(-0.04); return accept; }
+                return reject;
+            }
+            if e.text == Key.Escape {
+                if arranging { arrange-done(); } else if sheet-open { show-sheet(false); } else if panel { panel = false; } else if helper-open { talk(false); } else { back(); }
+                return accept;
+            }
+            if e.text == " " { toggle(); return accept; }
+            if e.text == "/" || e.text == "." { ask(); return accept; }
+            if e.text == "s" || e.text == "ы" { set-shuffle(); return accept; }
+            if e.text == "r" || e.text == "к" { set-repeat(); return accept; }
+            if e.text == "m" || e.text == "ь" { mute(); return accept; }
+            if e.text == "l" || e.text == "д" { collect(); return accept; }
+            if e.text == "a" || e.text == "ф" { quick-add(); return accept; }
+            if e.text == "b" || e.text == "и" { next-scene(); return accept; }
+            if e.text == "w" || e.text == "ц" { fit(form == 0 ? 1 : form == 1 ? 2 : 0); return accept; }
+            if form == 2 { if e.text == Key.RightArrow { next(); return accept; } if e.text == Key.LeftArrow { prev(); return accept; } if e.text == Key.UpArrow { louder(0.04); return accept; } if e.text == Key.DownArrow { louder(-0.04); return accept; } return reject; }
+            if e.text == "f" || e.text == "а" { show-sheet(!sheet-open); return accept; }
+            if e.text == "e" || e.text == "у" { if arranging { arrange-done(); } else { arrange-start(); } return accept; }
+            if e.text == "c" || e.text == "с" { talk(!helper-open); return accept; }
+            if e.text == "1" { to-tab(0); return accept; }
+            if e.text == "2" { to-tab(1); return accept; }
+            if e.text == Key.F5 { refresh(); return accept; }
+            if e.text == Key.F11 { wide = !wide; fullscreen(wide); return accept; }
+            if sheet-open {
+                if e.text == Key.RightArrow { flip(true); return accept; }
+                if e.text == Key.LeftArrow { flip(false); return accept; }
+                if e.text == Key.UpArrow { louder(0.04); return accept; }
+                if e.text == Key.DownArrow { louder(-0.04); return accept; }
+                return reject;
+            }
+            if screen == 3 {
+                if e.text == Key.DownArrow { if hunt == 0 { songs.scroll(-songs.row-h * 2); } else { sets.scroll(-160px); } return accept; }
+                if e.text == Key.UpArrow { if hunt == 0 { songs.scroll(songs.row-h * 2); } else { sets.scroll(160px); } return accept; }
+                if e.text == Key.RightArrow { hunt-tab(min(3, hunt + 1)); return accept; }
+                if e.text == Key.LeftArrow { hunt-tab(max(0, hunt - 1)); return accept; }
+                if e.text == Key.Return { if hunt == 0 { if found-id >= 0 { play(found-id, 0); } } else { hunt-open(0); } return accept; }
+                if e.text == Key.Backspace { back(); return accept; }
+                return reject;
+            }
+            if screen == 2 {
+                if e.text == Key.RightArrow { go(current + 1); return accept; }
+                if e.text == Key.LeftArrow { go(current - 1); return accept; }
+                if e.text == Key.DownArrow { list.scroll(-list.row-h * 2); return accept; }
+                if e.text == Key.UpArrow { list.scroll(list.row-h * 2); return accept; }
+                if e.text == Key.Return { play(shelf.id, 0); return accept; }
+                if e.text == Key.Backspace { back(); return accept; }
+                return reject;
+            }
+            if e.text == Key.RightArrow { if screen == 1 { mine-page.move(1, 0); } else { home-page.move(1, 0); } return accept; }
+            if e.text == Key.LeftArrow { if screen == 1 { mine-page.move(-1, 0); } else { home-page.move(-1, 0); } return accept; }
+            if e.text == Key.DownArrow { if screen == 1 { mine-page.move(0, 1); } else { home-page.move(0, 1); } return accept; }
+            if e.text == Key.UpArrow { if screen == 1 { mine-page.move(0, -1); } else { home-page.move(0, -1); } return accept; }
+            if e.text == Key.Return { if screen == 1 { mine-page.enter(); } else { home-page.enter(); } return accept; }
+            reject
+        }
+    }
+
+    Rectangle { width: 1px; height: 1px; x: probe(pos + (list.offset + songs.offset + sets.offset + home-page.offset + home-page.slid + mine-page.offset + grab-x + grab-y) / 1px + k + swipe / 1px); }
+
+    // ---------- середина: музыка ----------
+    stage := Rectangle {
+        x: area-x; y: area-y; width: area-w; height: area-h;
+        animate x, y, width, height { duration: arranging ? Look.ms(340ms) : 0ms; easing: ease-out; }
+        opacity: (arranging ? 0 : 1) * (1 - k);
+        animate opacity { duration: k > 0 ? 0ms : Look.ms(220ms); }
+        visible: self.opacity > 0 && form < 2;
+
+        home-page := Page {
+            property <bool> on: screen == 0;
+            opacity: on ? 1 : 0; visible: self.opacity > 0; y: on ? 0px : 14px;
+            animate opacity, y { duration: Look.ms(240ms); easing: ease-out; }
+            height: 100%; blocks: home; accent: root.accent; ink: root.tint; lit: playing-shelf; playing: root.playing;
+            empty: home-busy ? @tr("Loading Home") : @tr("Home did not load. Check the internet connection and press F5");
+            open(r, c) => { keys.focus(); open-item(0, r, c); }
+            start(r, c) => { keys.focus(); start-item(0, r, c); }
+            shown(r, a, z) => { cards(0, r, a, z); }
+        }
+        mine-page := Page {
+            property <bool> on: screen == 1;
+            opacity: on ? 1 : 0; visible: self.opacity > 0; y: on ? 0px : 14px;
+            animate opacity, y { duration: Look.ms(240ms); easing: ease-out; }
+            height: 100%; blocks: mine; accent: root.accent; ink: root.tint; lit: playing-shelf; playing: root.playing;
+            open(r, c) => { keys.focus(); open-item(1, r, c); }
+            start(r, c) => { keys.focus(); start-item(1, r, c); }
+            shown(r, a, z) => { cards(1, r, a, z); }
+        }
+
+        // Поиск: сразу песни, остальное на соседних вкладках.
+        hunt-page := Rectangle {
+            property <bool> on: screen == 3;
+            property <length> pad: self.width < 420px ? 12px : 28px;
+            opacity: on ? 1 : 0; visible: self.opacity > 0; clip: true;
+            animate opacity { duration: Look.ms(200ms); easing: ease-out; }
+            Flickable {
+                x: hunt-page.pad; y: 8px; width: parent.width - 2 * hunt-page.pad; height: 34px; content-width: max(self.width, chips.preferred-width); content-height: self.height;
+                chips := HorizontalLayout {
+                    x: 0; height: 32px; spacing: hunt-page.pad < 20px ? 6px : 8px; alignment: start;
+                    for name[i] in [@tr("Tracks"), @tr("Playlists"), @tr("Albums"), @tr("Artists")]: Chip { text: name; tight: hunt-page.pad < 20px; on: hunt == i; tone: accent; ink: tint; clicked => { keys.focus(); hunt-tab(i); } }
+                }
+            }
+            songs := Rows {
+                x: hunt-page.pad - 10px; y: 52px; width: parent.width - 2 * self.x; height: parent.height - 52px; visible: hunt == 0;
+                opacity: hunt-busy && self.total > 0 ? 0.55 : 1; animate opacity { duration: Look.ms(160ms); }
+                tracks: found-tracks; lit: playing-shelf == found-id ? playing-track : -1; tone: accent;
+                pick(i) => { keys.focus(); if playing-shelf == found-id && playing-track == i { toggle(); } else { play(found-id, i); } }
+                add(i, x, y) => { keys.focus(); add-track(found-id, i, x + 18px, y); }
+                menu(i, x, y) => { keys.focus(); row-menu(found-id, i, x, y); }
+                shown(a, z) => { found-rows(a, z); }
+                ending => { hunt-more(); }
+            }
+            sets := Cards {
+                x: hunt-page.pad; y: 56px; width: parent.width - 2 * self.x; height: parent.height - 56px; visible: hunt > 0;
+                opacity: hunt-busy ? 0.55 : 1; animate opacity { duration: Look.ms(160ms); }
+                items: found-cards; lit: playing-shelf; playing: root.playing; tone: accent; ink: tint; round: hunt == 3;
+                open(i) => { keys.focus(); hunt-open(i); }
+                start(i) => { keys.focus(); hunt-start(i); }
+                shown(a, z) => { hunt-shown(a, z); }
+                ending => { hunt-more(); }
+            }
+            if (hunt == 0 ? found-tracks.length : found-cards.length) == 0: Text { x: 24px; y: 80px; width: parent.width - 48px; horizontal-alignment: center; wrap: word-wrap; color: #ffffffc0; text: hunt-busy ? @tr("Searching") : hunt-note; }
+        }
+
+        deck := Rectangle {
+            property <bool> on: screen == 2 && shelves.length > 0;
+            // Низкому окну лента не нужна: место отдаем песням.
+            property <bool> roomy: self.height >= 330px;
+            property <bool> tight: self.width < 560px;
+            property <length> big: !roomy ? 0px : min(clamp(self.height * (tight ? 0.34 : 0.42), 84px, 320px), self.width * 0.6);
+            property <length> small: big * 0.62;
+            property <length> gap: tight ? 12px : 22px;
+            opacity: on ? 1 : 0; visible: self.opacity > 0;
+            animate opacity { duration: Look.ms(240ms); easing: ease-out; }
+
+            ribbon := Rectangle {
+                y: 14px + 30px * (1 - deck.opacity); height: deck.big; width: 100%; visible: deck.roomy;
+                for s[i] in shelves: Rectangle {
+                    property <float> d: i - pos;
+                    property <float> ad: abs(d);
+                    property <float> near: max(0, 1 - ad);
+                    property <length> side: deck.small + (deck.big - deck.small) * near;
+                    property <length> shift: (deck.big / 2 + deck.gap + deck.small / 2) * min(ad, 1) + (deck.small + deck.gap) * max(0, ad - 1);
+                    width: side; height: side;
+                    x: deck.width / 2 + (d < 0 ? -shift : shift) - side / 2;
+                    y: (deck.big - side) / 2;
+                    visible: self.x < deck.width && self.x + side > 0;
+                    opacity: 0.5 + 0.5 * near;
+                    Art { source: s.has-cover ? s.cover : s.thumb; ready: s.has-cover || s.has-thumb; radius: Look.r(0.8 + 0.4 * near); }
+                }
+                ribbon-touch := TouchArea {
+                    enabled: deck.roomy;
+                    property <length> wheel: 0;
+                    property <bool> travelled: false;
+                    mouse-cursor: dragging ? grabbing : pointer;
+                    moved => {
+                        if abs(self.mouse-x - self.pressed-x) > 6px { travelled = true; dragging = true; }
+                        if dragging { drag = clamp((self.pressed-x - self.mouse-x) / (deck.small + deck.gap), -current - 0.3, shelves.length - 1 - current + 0.3); }
+                    }
+                    pointer-event(e) => {
+                        if e.kind == PointerEventKind.down { travelled = false; keys.focus(); }
+                        if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) && dragging {
+                            dragging = false;
+                            // Короткого рывка хватает, чтобы перейти к соседней обложке.
+                            go(clamp(current + (abs(drag) < 0.5 && abs(drag) > 0.15 ? (drag > 0 ? 1 : -1) : round(drag)), 0, shelves.length - 1));
+                            drag = 0;
+                        }
+                    }
+                    clicked => {
+                        if !travelled {
+                            if abs(self.mouse-x - self.width / 2) <= deck.big / 2 {
+                                if playing-shelf == shelf.id { toggle(); } else { play(shelf.id, 0); }
+                            } else if self.mouse-x > self.width / 2 {
+                                go(min(shelves.length - 1, current + 1 + floor((self.mouse-x - self.width / 2 - deck.big / 2 - deck.gap / 2) / (deck.small + deck.gap))));
+                            } else {
+                                go(max(0, current - 1 - floor((self.width / 2 - self.mouse-x - deck.big / 2 - deck.gap / 2) / (deck.small + deck.gap))));
+                            }
+                        }
+                    }
+                    scroll-event(e) => {
+                        wheel += e.delta-y + e.delta-x;
+                        if abs(wheel) >= 50px { go(current + (wheel < 0 ? 1 : -1)); wheel = 0; }
+                        accept
+                    }
+                }
+            }
+            Act { x: deck.tight ? 10px : 28px; y: 10px; tight: deck.tight; text: @tr("Back"); icon: Icons.back; clicked => { back(); } }
+
+            // Всё под лентой едет вместе с ней и проявляется, когда обложка встаёт в центр.
+            below := Rectangle {
+                property <length> column: min(deck.width - (deck.tight ? 20px : 48px), 820px);
+                property <int> acts: shelf.own ? 2 : shelf.addable || shelf.kept ? 1 : 0;
+                x: (deck.width - column) / 2 + (current - pos) * 180px;
+                y: deck.roomy ? 14px + deck.big + 14px : 8px;
+                width: column;
+                height: deck.height - self.y;
+                opacity: clamp(1 - away * 1.8, 0, 1);
+
+                titles := Rectangle {
+                    // В тесноте подпись начинается слева от кнопок, на просторе стоит ровно посередине.
+                    property <length> side: deck.tight || !deck.roomy ? acts * 40px + 6px : 214px;
+                    x: deck.tight || !deck.roomy ? (deck.roomy ? 4px : deck.tight ? 44px : 130px) : side; width: deck.tight || !deck.roomy ? parent.width - self.x - side : parent.width - 2 * side; height: 58px; y: 0;
+                    Text { y: 0; width: 100%; height: 34px; vertical-alignment: center; text: shelf.title; font-size: deck.tight ? 19px : 26px; font-weight: 700; color: white; horizontal-alignment: deck.tight || !deck.roomy ? left : center; overflow: elide; }
+                    Text { y: 35px; width: 100%; height: 20px; text: shelf.note; font-size: deck.tight ? 13px : 14px; color: #ffffffb8; horizontal-alignment: deck.tight || !deck.roomy ? left : center; overflow: elide; }
+                }
+                HorizontalLayout {
+                    x: parent.width - self.width; y: 2px; height: 36px; width: self.preferred-width; spacing: 4px;
+                    if shelf.addable: Act { tight: deck.tight || !deck.roomy; text: @tr("Add to My Music"); icon: Icons.plus; strong: true; tone: accent; ink: tint; clicked => { keys.focus(); keep(shelf.id); } }
+                    if shelf.kept: Act { tight: deck.tight || !deck.roomy; text: @tr("Remove"); icon: "M5 12h14"; clicked => { keys.focus(); drop-shelf(shelf.id); } }
+                    if shelf.own: Act { tight: true; text: @tr("Rename"); icon: Icons.pen; clicked => { keys.focus(); rename-list(shelf.id); } }
+                    if shelf.own: Act { tight: true; text: @tr("Delete playlist"); icon: Icons.bin; clicked => { keys.focus(); delete-list(shelf.id); } }
+                }
+
+                list := Rows {
+                    y: 64px; width: 100%; height: parent.height - 64px;
+                    tracks: shelf.tracks; lit: playing-shelf == shelf.id ? playing-track : -1; tone: accent;
+                    pick(i) => { keys.focus(); if playing-shelf == shelf.id && playing-track == i { toggle(); } else { play(shelf.id, i); } }
+                    add(i, x, y) => { keys.focus(); add-track(shelf.id, i, x + 18px, y); }
+                    menu(i, x, y) => { keys.focus(); row-menu(shelf.id, i, x, y); }
+                    shown(a, z) => { rows-shown(a, z); }
+                }
+                if list.total == 0: TouchArea {
+                    y: 76px; height: 70px; enabled: shelf.state == 2; mouse-cursor: self.enabled ? pointer : default; clicked => { retry(shelf.id); }
+                    Text { width: 100%; horizontal-alignment: center; wrap: word-wrap; color: #ffffffb8; text: shelf.state == 2 ? @tr("Tracks did not load. Click to try again") : shelf.state != 1 ? @tr("Loading tracks") : shelf.own ? @tr("Nothing here yet. Click the plus next to any track to add it") : @tr("There are no open tracks here"); }
+                }
+            }
+        }
+    }
+
+    // ---------- сборка: сетка и лоток под блоками ----------
+    if arranging: Rectangle {
+        for d in dots: Rectangle { x: d.x + 4px; y: d.y + 4px; width: cell - 8px; height: cell - 8px; border-radius: Look.r(1); background: #ffffff0c; }
+        Rectangle {
+            x: aim-x + 4px; y: aim-y + 4px; width: aim-w - 8px; height: cell - 8px; border-radius: Look.r(1.2); border-width: 2px; border-color: accent; background: accent.with-alpha(0.18);
+            opacity: aim-on ? 1 : 0;
+            animate opacity { duration: 120ms; }
+            animate x, y, width { duration: Look.ms(150ms); easing: ease-out; }
+        }
+        Rectangle {
+            x: tray-x; y: tray-y; width: tray-w; height: tray-h; border-radius: 20px;
+            background: tray-hot ? #00000080 : #00000058; border-width: 2px; border-color: tray-hot ? accent : #ffffff20;
+            animate background, border-color { duration: 140ms; }
+            animate y, height { duration: Look.ms(260ms); easing: ease-out; }
+            Text { x: 20px; y: 14px; width: parent.width - 40px; text: grab-held ? grab-name : @tr("Build the player your way"); font-size: 19px; font-weight: 700; color: white; overflow: elide; }
+            Text { x: 20px; y: 40px; width: parent.width - 40px; font-size: 13px; color: #ffffffb0; overflow: elide; text: tray-hot ? @tr("Release to put it away") : grab-held ? @tr("Release over any cell, the neighbors will move") : form == 1 ? @tr("Drag any block to a new place") : @tr("Drag any block to a new place. Drop the extra ones here"); }
+        }
+    }
+
+    // ---------- блоки ----------
+    for p in pieces: Rectangle {
+        property <bool> held: grab-on && grab-part == p.part;
+        x: held ? grab-x : p.x; y: held ? grab-y : p.y; width: p.w; height: p.h;
+        animate x, y { duration: arranging && !held ? Look.ms(360ms) : 0ms; easing: cubic-bezier(0.3, 1.35, 0.5, 1); }
+        animate width { duration: arranging ? Look.ms(240ms) : 0ms; easing: ease-out; }
+        z: held ? 5 : 0;
+        visible: (arranging || !p.stash) && k < 1 && form < 2;
+        opacity: 1 - k;
+        // «За шкирку»: блок висит на верхнем крае.
+        transform-origin: { x: self.width / 2, y: 6px };
+        transform-rotation: held ? grab-angle : 0deg;
+        transform-scale-x: held ? grab-sx : 1;
+        transform-scale-y: held ? grab-sy : 1;
+
+        if arranging: Rectangle {
+            x: 3px; y: 3px; width: parent.width - 6px; height: parent.height - 6px; border-radius: Look.r(1.2);
+            background: held ? tint.brighter(60%) : #ffffff1e; border-width: 1px; border-color: held ? accent : #ffffff30;
+            drop-shadow-blur: held ? 26px : 0px; drop-shadow-offset-y: held ? 12px : 0px; drop-shadow-color: held ? #00000090 : #00000000;
+        }
+        Rectangle {
+            x: 4px; y: 4px; width: p.w - 8px; height: p.h - 8px;
+            if p.part == Part.play: IconButton {
+                disc: accent; tone: tint; label: playing ? @tr("Pause") : @tr("Play"); opacity: waiting ? 0.6 : 1; animate opacity { duration: 160ms; }
+                icon: playing ? Icons.pause : Icons.play;
+                clicked => { keys.focus(); if playing-track < 0 && screen == 2 { play(shelf.id, 0); } else { toggle(); } }
+            }
+            if p.part == Part.prev: IconButton { label: @tr("Previous track"); icon: Icons.prev; clicked => { keys.focus(); prev(); } }
+            if p.part == Part.next: IconButton { label: @tr("Next track"); icon: Icons.next; clicked => { keys.focus(); next(); } }
+            if p.part == Part.shuffle: IconButton { label: @tr("Shuffle"); line: true; tone: shuffle ? accent : #ffffffb8; icon: Icons.shuffle; clicked => { keys.focus(); set-shuffle(); } }
+            if p.part == Part.repeat: IconButton { label: @tr("Repeat"); line: true; tone: repeat > 0 ? accent : #ffffffb8; badge: repeat == 2 ? "1" : ""; icon: Icons.repeat; clicked => { keys.focus(); set-repeat(); } }
+            if p.part == Part.heart: IconButton { label: @tr("Add to Favorites"); line: !collected; tone: collected ? accent : #ffffffb8; icon: Icons.heart; clicked => { keys.focus(); collect(); } }
+            if p.part == Part.add: IconButton { label: @tr("Add to playlist"); line: true; tone: #ffffffd8; icon: Icons.add; clicked => { keys.focus(); add-now(self.absolute-position.x + self.width / 2, self.absolute-position.y); } }
+            if p.part == Part.look: IconButton { label: @tr("Settings"); line: true; tone: panel ? accent : white; icon: Icons.look; clicked => { keys.focus(); panel = !panel; } }
+            if p.part == Part.paste: IconButton { label: @tr("Paste a link"); line: true; icon: Icons.link; clicked => { keys.focus(); paste(); } }
+            if p.part == Part.full: IconButton { label: @tr("Full screen"); line: true; icon: Icons.full; clicked => { keys.focus(); go-wide(!wide); } }
+            if p.part == Part.sleep: IconButton { label: @tr("Sleep timer"); line: true; tone: sleep-min > 0 ? accent : white; badge: sleep-min > 0 ? sleep-min : ""; icon: Icons.sleep; clicked => { keys.focus(); set-sleep(); } }
+            if p.part == Part.scene: IconButton { label: @tr("Change background"); line: true; icon: Icons.scene; clicked => { keys.focus(); next-scene(); } }
+            if p.part == Part.refresh: IconButton { label: @tr("Refresh"); line: true; icon: Icons.refresh; clicked => { keys.focus(); refresh(); } }
+            if p.part == Part.account: Pill { width: 100%; y: (parent.height - self.height) / 2; text: user != "" ? user : @tr("Account"); tone: accent; ink: tint; clicked => { keys.focus(); account(self.absolute-position.x + self.width / 2, self.absolute-position.y); } }
+            if p.part == Part.time: Rectangle {
+                visible: playing-track >= 0 || arranging;
+                Text { y: parent.height / 2 - 17px; text: playing-track < 0 ? "0:00" : time-now; font-size: 14px; font-weight: 600; color: white; }
+                Text { y: parent.height / 2 + 2px; text: playing-track < 0 ? "0:00" : time-all; font-size: 12px; color: #ffffffa8; }
+            }
+            if p.part == Part.volume: Rectangle {
+                IconButton { x: p.w < 100px ? (parent.width - self.width) / 2 : 0px; width: 34px; height: 34px; label: @tr("Mute"); icon: volume > 0 ? Icons.loud : Icons.quiet; tone: volume > 0 ? white : #ffffff80; clicked => { keys.focus(); mute(); } }
+                if p.w >= 100px: Bar { x: 38px; width: parent.width - 46px; label: @tr("Volume"); live: true; value: volume; picked(v) => { volume = v; } nudged(v) => { louder(v * 0.04); } }
+            }
+            if p.part == Part.now: Rectangle {
+                border-radius: Look.r(1); background: now-hit.has-hover ? #ffffff14 : transparent; animate background { duration: 120ms; }
+                Art { x: 0; width: parent.height; height: parent.height; radius: Look.r(0.7); source: now.art; ready: now.has-art; visible: k == 0; if playing-track < 0: Mark { tree: festive; tone: #ffffff90; size: 20px; } }
+                Text { x: parent.height + 11px; y: parent.height / 2 - 18px; width: parent.width - self.x - 6px; text: playing-track < 0 ? @tr("Nothing is playing") : now.title; font-size: 14px; font-weight: 600; color: white; overflow: elide; }
+                Text { x: parent.height + 11px; y: parent.height / 2 + 2px; width: parent.width - self.x - 6px; text: playing-track < 0 ? @tr("Choose a cover or press Space") : now.artist; font-size: 12.5px; color: #ffffffa8; overflow: elide; }
+                now-hit := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { show-sheet(true); }
+                    pointer-event(e) => { if e.kind == PointerEventKind.down && e.button == PointerEventButton.right { Look.arrange(); } }
+                    scroll-event(e) => { louder(e.delta-y / 60px * 0.04); accept }
+                }
+            }
+            if p.part == Part.tabs: Rectangle {
+                property <bool> small: p.w < 200px;
+                property <float> cut: small ? 0.5 : 0.44;
+                border-radius: Look.r(1.2); background: #ffffff12;
+                Rectangle { x: tab == 0 ? 3px : parent.width * cut; y: 3px; width: tab == 0 ? parent.width * cut - 3px : parent.width * (1 - cut) - 3px; height: parent.height - 6px; border-radius: Look.r(0.9); background: #ffffff2a; animate x, width { duration: Look.ms(260ms); easing: cubic-bezier(0.3, 1.2, 0.5, 1); } }
+                for name[i] in [@tr("Home"), @tr("My Music")]: TouchArea {
+                    x: i == 0 ? 0px : parent.width * cut; width: i == 0 ? parent.width * cut : parent.width * (1 - cut); mouse-cursor: pointer;
+                    accessible-role: AccessibleRole.tab; accessible-label: name;
+                    clicked => { to-tab(i); }
+                    if !small: Text { x: 6px; width: parent.width - 12px; horizontal-alignment: center; text: name; font-size: 14px; font-weight: 600; color: tab == i ? white : #ffffffb0; overflow: elide; }
+                    if small: Path { width: 17px; height: 17px; viewbox-width: 24; viewbox-height: 24; stroke: tab == i ? white : #ffffffa0; stroke-width: 1.8px; fill: transparent; commands: i == 0 ? Icons.home : Icons.note; }
+                }
+            }
+            if p.part == Part.search && (arranging || k > 0): Rectangle {
+                border-radius: self.height / 2; background: #ffffff1c; height: 36px;
+                Path { x: 13px; width: 14px; height: 14px; viewbox-width: 24; viewbox-height: 24; stroke: #ffffffc0; stroke-width: 2px; commands: Icons.find; }
+                Text { x: 38px; width: parent.width - 44px; text: @tr("Search"); font-size: 14px; color: #ffffffa8; overflow: elide; }
+            }
+            if p.part == Part.helper: IconButton { label: @tr("Assistant"); line: true; tone: helper-open ? accent : white; icon: Icons.talk; clicked => { talk(!helper-open); } }
+            if p.own >= 0 && p.own < own.length: IconButton { label: own[p.own].name; line: true; icon: own[p.own].icon; clicked => { keys.focus(); run-own(p.own); } }
+            if p.part == Part.wave: Wave { visible: playing-track >= 0 || arranging; height: parent.height; mask: wave; ready: has-wave; value: progress; seconds: root.seconds; tone: accent; picked(v) => { seek(v); } nudged(v) => { seek(clamp(progress + v * 0.02, 0, 1)); } }
+        }
+    }
+
+    // Поиск. Печатать можно сразу, Enter не обязателен.
+    box := Rectangle {
+        property <bool> placed: find-on;
+        x: placed ? find-x + 4px : (root.width - self.width) / 2; y: placed ? find-y + (cell - 36px) / 2 : 14px; width: placed ? find-w - 8px : min(320px, root.width - 24px); height: 36px;
+        visible: (find-on || peek) && !arranging && k == 0 && form < 2;
+        border-radius: min(18px, Look.r(1.8));
+        background: find.has-focus ? #ffffff34 : #ffffff1c;
+        animate background { duration: 120ms; }
+        Path { x: 13px; width: 14px; height: 14px; viewbox-width: 24; viewbox-height: 24; stroke: #ffffffc0; stroke-width: 2px; commands: Icons.find; }
+        if find.text == "": Text { x: 38px; width: parent.width - 50px; text: @tr("Search"); font-size: 14px; color: #ffffffa8; overflow: elide; }
+        TouchArea { mouse-cursor: text; clicked => { find.focus(); } }
+        find := TextInput {
+            x: 38px; width: parent.width - 76px; height: 100%; vertical-alignment: center; single-line: true;
+            font-size: 14px; color: white; selection-background-color: #ffffff50; selection-foreground-color: white;
+            accessible-role: text-input; accessible-label: @tr("Search");
+            edited => { pause.running = false; pause.running = true; }
+            accepted => { pause.running = false; if self.text == "" { leave-search(); } else { search(self.text); keys.focus(); } }
+            key-pressed(e) => { if e.text == Key.Escape { leave-search(); return accept; } reject }
+        }
+        pause := Timer { interval: 350ms; running: false; triggered => { self.running = false; if find.text == "" { leave-search(); } else { search(find.text); } } }
+        if find.text != "": Rectangle {
+            x: parent.width - 34px; width: 32px; height: 100%;
+            Path { width: 10px; height: 10px; viewbox-width: 24; viewbox-height: 24; stroke: white; stroke-width: 2px; opacity: hunt-busy ? 0.35 : 0.85; commands: Icons.close; }
+            TouchArea { mouse-cursor: pointer; clicked => { leave-search(); } }
+        }
+    }
+
+    // ---------- большой плеер: обложка вырастает из маленькой ----------
+    if k > 0 && form < 2: sheet := Rectangle {
+        property <length> big-y: max(56px, (root.height - big-s - 262px) / 2);
+        property <float> soft: clamp(k * 2 - 1, 0, 1);
+        TouchArea { scroll-event(e) => { louder(e.delta-y / 60px * 0.04); accept } }
+        for t[i] in [before, now, after]: Rectangle {
+            property <length> s: i == 1 ? art-s + (big-s - art-s) * k : big-s;
+            property <length> rest: (root.width - big-s) / 2 + (i - 1) * (big-s + 28px);
+            visible: i == 1 || (t.has-art && abs(swipe) > 1px);
+            opacity: i == 1 ? 1 - min(0.6, abs(swipe) / big-s * 0.6) : min(1, abs(swipe) / big-s * 1.2);
+            x: (i == 1 ? art-x + (rest - art-x) * k : rest) + swipe; y: i == 1 ? art-y + (big-y - art-y) * k : big-y; width: s; height: s;
+            drop-shadow-blur: 40px * k; drop-shadow-offset-y: 14px * k; drop-shadow-color: #00000060; border-radius: Look.r(0.7 + 1.3 * k); background: tint;
+            Art { source: t.art; ready: t.has-art; radius: Look.r(0.7 + 1.3 * k); }
+        }
+        // Вбок переключает, вниз сворачивает, нажатие ставит паузу.
+        TouchArea {
+            property <int> axis: 0;
+            x: 0; y: big-y; width: 100%; height: big-s;
+            mouse-cursor: axis > 0 ? grabbing : pointer;
+            pointer-event(e) => {
+                if e.kind == PointerEventKind.down { axis = 0; keys.focus(); }
+                if e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel {
+                    if axis == 1 { swiping = false; if abs(swipe) > big-s * 0.18 { flip(swipe < 0px); } else { swipe = 0px; } }
+                    if axis == 2 { pulling = false; if pull > 0.14 { show-sheet(false); } else { pull = 0; } }
+                }
+            }
+            moved => {
+                if axis == 0 {
+                    if abs(self.mouse-x - self.pressed-x) > 8px { axis = 1; swiping = true; } else if self.mouse-y - self.pressed-y > 8px { axis = 2; pulling = true; }
+                }
+                if axis == 1 { swipe = self.mouse-x - self.pressed-x; }
+                if axis == 2 { pull = clamp((self.mouse-y - self.pressed-y) / 640px, 0, 1); }
+            }
+            clicked => { if axis == 0 { toggle(); } }
+            scroll-event(e) => { louder(e.delta-y / 60px * 0.04); accept }
+        }
+        IconButton { x: 16px; y: 14px; width: 44px; height: 44px; opacity: soft; label: @tr("Collapse"); line: true; icon-size: 22px; icon: Icons.down; clicked => { show-sheet(false); } }
+        IconButton { x: root.width - 60px; y: 14px; width: 44px; height: 44px; opacity: soft; label: @tr("Full screen"); line: true; icon: Icons.full; clicked => { wide = !wide; fullscreen(wide); } }
+        Rectangle {
+            property <length> w: min(root.width - (form == 1 ? 32px : 64px), 720px);
+            // Шаг между кнопками: на узком окне они сходятся, а совсем лишние прячутся.
+            property <length> gap: clamp(w / 5.6, 42px, 58px);
+            property <bool> slim: w < 520px;
+            x: (root.width - w) / 2; y: big-y + big-s + 18px + 40px * (1 - soft); width: w; height: 240px; opacity: soft;
+            Text { x: 46px; y: 0; width: parent.width - 92px; text: now.title; font-size: slim ? 20px : 24px; font-weight: 700; color: white; horizontal-alignment: center; overflow: elide; }
+            Text { x: 46px; y: 32px; width: parent.width - 92px; text: now.artist; font-size: 15px; color: #ffffffb8; horizontal-alignment: center; overflow: elide; }
+            IconButton { x: 0; y: 6px; width: 42px; height: 42px; label: @tr("Add to Favorites"); line: !collected; tone: collected ? accent : #ffffffb8; icon: Icons.heart; clicked => { collect(); } }
+            IconButton { x: parent.width - 42px; y: 6px; width: 42px; height: 42px; label: @tr("Add to playlist"); line: true; tone: #ffffffd8; icon: Icons.add; clicked => { add-now(self.absolute-position.x + self.width / 2, self.absolute-position.y); } }
+            Wave { y: 66px; height: 44px; mask: wave; ready: has-wave; value: progress; seconds: root.seconds; tone: accent; picked(v) => { seek(v); } nudged(v) => { seek(clamp(progress + v * 0.02, 0, 1)); } }
+            Text { x: 0; y: 114px; text: time-now; font-size: 12.5px; color: #ffffffa8; }
+            Text { x: parent.width - self.width; y: 114px; text: time-all; font-size: 12.5px; color: #ffffffa8; }
+            Rectangle {
+                y: 130px; height: 66px;
+                if w >= 230px: IconButton { x: parent.width / 2 - 2 * gap - 27px; width: 42px; height: 42px; label: @tr("Shuffle"); line: true; tone: shuffle ? accent : #ffffffb8; icon: Icons.shuffle; clicked => { set-shuffle(); } }
+                IconButton { x: parent.width / 2 - gap - 29px; width: 48px; height: 48px; icon-size: 24px; label: @tr("Previous track"); icon: Icons.prev; clicked => { flip(false); } }
+                IconButton { x: parent.width / 2 - 32px; width: 64px; height: 64px; icon-size: 27px; disc: accent; tone: tint; label: playing ? @tr("Pause") : @tr("Play"); opacity: waiting ? 0.6 : 1; icon: playing ? Icons.pause : Icons.play; clicked => { toggle(); } }
+                IconButton { x: parent.width / 2 + gap - 19px; width: 48px; height: 48px; icon-size: 24px; label: @tr("Next track"); icon: Icons.next; clicked => { flip(true); } }
+                if w >= 230px: IconButton { x: parent.width / 2 + 2 * gap - 15px; width: 42px; height: 42px; label: @tr("Repeat"); line: true; tone: repeat > 0 ? accent : #ffffffb8; badge: repeat == 2 ? "1" : ""; icon: Icons.repeat; clicked => { set-repeat(); } }
+            }
+            loud := Rectangle {
+                property <length> long: min(220px, parent.width - 20px);
+                x: (parent.width - long) / 2; y: 200px; width: long; height: 34px;
+                IconButton { x: 0; width: 34px; height: 34px; label: @tr("Mute"); icon: volume > 0 ? Icons.loud : Icons.quiet; tone: volume > 0 ? white : #ffffff80; clicked => { mute(); } }
+                Bar { x: 42px; width: parent.width - 42px; height: 20px; label: @tr("Volume"); live: true; value: volume; picked(v) => { volume = v; } nudged(v) => { louder(v * 0.04); } }
+            }
+            if !slim: Pill { x: 0; y: 200px; text: @tr("Open the list"); clicked => { show-sheet(false); open-playing(); } }
+            if !slim: Text { x: parent.width / 2 + 126px; y: 210px; width: parent.width / 2 - 126px; horizontal-alignment: right; text: after.title != "" ? @tr("Next: {}", after.title) : ""; font-size: 12.5px; color: #ffffffa8; overflow: elide; }
+        }
+    }
+
+    // ---------- маленькое окно ----------
+    if form == 2: Mini {
+        now: root.now; some: playing-track >= 0; playing: root.playing; waiting: root.waiting; progress: root.progress; tone: accent; ink: tint; tree: festive;
+        note: toast.told ? message : ""; note-do => { keys.focus(); if message-action != "" { message-do(); } }
+        toggle => { keys.focus(); root.toggle(); } next => { keys.focus(); root.next(); } prev => { keys.focus(); root.prev(); }
+        add => { keys.focus(); quick-add(); } grow => { keys.focus(); fit(0); } seek(v) => { root.seek(v); } louder(v) => { root.louder(v); }
+    }
+
+    // ---------- сборка: касания ----------
+    // Выше летящего блока (z 5): иначе схваченный на посадке блок нажимался бы вместо того, чтобы подняться.
+    if arranging: TouchArea {
+        z: 6;
+        mouse-cursor: grab-held ? grabbing : grab;
+        pointer-event(e) => {
+            if e.button == PointerEventButton.left && e.kind == PointerEventKind.down { keys.focus(); grab-down(self.mouse-x, self.mouse-y); }
+            if e.button == PointerEventButton.left && e.kind == PointerEventKind.up { grab-up(); }
+            if e.kind == PointerEventKind.cancel { grab-up(); }
+        }
+        moved => { grab-move(self.mouse-x, self.mouse-y); }
+        scroll-event(e) => { accept }
+    }
+    if arranging: Flickable {
+        z: 7;
+        x: tray-x + (form == 1 ? 8px : 16px); y: tray-y + tray-h - 52px; width: tray-w - 2 * (self.x - tray-x); height: 36px; content-width: max(self.width, tools.preferred-width); content-height: self.height;
+        opacity: grab-held ? 0.3 : 1; animate opacity { duration: 140ms; }
+        tools := HorizontalLayout {
+            x: 0; height: 36px; spacing: 8px; alignment: start;
+            Pill { text: @tr("Done"); strong: true; tone: accent; ink: tint; clicked => { arrange-done(); } }
+            Pill { text: @tr("Standard"); clicked => { arrange-preset(0); } }
+            Pill { text: @tr("Minimal"); clicked => { arrange-preset(1); } }
+            Pill { text: form == 1 ? @tr("Controls on top") : @tr("Controls on the side"); clicked => { arrange-preset(2); } }
+            Pill { text: @tr("Undo"); clicked => { arrange-undo(); } }
+        }
+    }
+
+    // ---------- настройки ----------
+    changed panel => { if panel { talk(false); panel-opened(); } keys.focus(); }
+    if panel: TouchArea { clicked => { panel = false; } }
+    drawer := Rectangle {
+        property <float> on: panel ? 1 : 0;
+        property <length> pad: self.width < 340px ? 14px : 24px;
+        property <length> room: self.width - 2 * pad;
+        animate on { duration: Look.ms(340ms); easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+        x: root.width - self.width * on; width: min(400px, root.width); height: 100%; visible: on > 0 && form < 2;
+        background: tint.darker(35%);
+        TouchArea { }
+        Flickable {
+            content-width: self.width; content-height: inside.preferred-height;
+            inside := VerticalLayout {
+                x: 0; width: drawer.width; padding: drawer.pad; padding-top: 20px; spacing: 12px; alignment: start;
+                HorizontalLayout {
+                    height: 36px; spacing: 10px;
+                    Mark { y: 7px; tree: festive; tone: accent; size: 22px; }
+                    Text { text: @tr("Settings"); font-size: 24px; font-weight: 700; color: white; vertical-alignment: center; overflow: elide; }
+                    IconButton { width: 36px; label: @tr("Close"); line: true; icon-size: 15px; icon: Icons.close; clicked => { panel = false; } }
+                }
+                Rectangle {
+                    property <bool> pair: drawer.room >= 330px;
+                    width: drawer.room; height: pair ? 44px : 96px;
+                    Pill { x: 0; y: 0; width: pair ? parent.width * 0.52 : parent.width; height: 44px; strong: true; tone: accent; ink: tint; text: @tr("Move buttons"); clicked => { panel = false; arrange-start(); } }
+                    Pill { x: pair ? parent.width * 0.52 + 8px : 0px; y: pair ? 0px : 52px; width: pair ? parent.width * 0.48 - 8px : parent.width; height: 44px; text: @tr("Assistant"); clicked => { talk(true); } }
+                }
+                Head { text: @tr("Live background"); }
+                Walls { width: drawer.room; items: walls; on: wall-on; tone: accent; pick(i) => { pick-wall(i); } }
+                Text { text: @tr("Dimming"); font-size: 14px; font-weight: 600; color: white; }
+                Bar { width: drawer.room; height: 20px; label: @tr("Dimming"); live: true; value: shade; tone: accent; picked(v) => { shade = v; set-shade(v); } nudged(v) => { shade = clamp(shade + v * 0.04, 0, 1); set-shade(shade); } }
+                if busy-backdrop && !Look.light: Pill { width: drawer.room; height: 40px; text: @tr("Adjust the frame"); clicked => { keys.focus(); frame-start(); } }
+                Flip { width: drawer.room; text: @tr("New Year mood"); note: snow == 0 ? @tr("Turns on by itself from December 15 to January 14") : @tr("Snow over the background and a holiday icon"); on: festive; tone: accent; clicked => { flip-snow(); } }
+                if snowy: Text { text: @tr("Amount of snow"); font-size: 14px; font-weight: 600; color: white; }
+                if snowy: Bar { width: drawer.room; height: 20px; label: @tr("Amount of snow"); live: true; value: snowfall; tone: accent; picked(v) => { snowfall = v; set-fall(snowfall, snow-density); } nudged(v) => { snowfall = clamp(snowfall + v * 0.04, 0, 1); set-fall(snowfall, snow-density); } }
+                if snowy: Text { text: @tr("Snow density"); font-size: 14px; font-weight: 600; color: white; }
+                if snowy: Bar { width: drawer.room; height: 20px; label: @tr("Snow density"); live: true; value: snow-density; tone: accent; picked(v) => { snow-density = v; set-fall(snowfall, snow-density); } nudged(v) => { snow-density = clamp(snow-density + v * 0.04, 0, 1); set-fall(snowfall, snow-density); } }
+
+                Head { text: @tr("Your videos and pictures"); }
+                Walls { width: drawer.room; items: own-walls; on: own-on; tone: accent; removable: true; pick(i) => { pick-own(i); } drop(i) => { drop-own(i); } }
+
+                Head { text: "Wallpaper Engine"; }
+                Small { width: drawer.room; text: engine-note != "" ? engine-note : @tr("Video wallpapers from your collection can play right here. Show the player the Wallpaper Engine folder."); }
+                if engine-total > 0: Walls { width: drawer.room; items: engine; on: engine-on; tone: accent; pick(i) => { pick-engine(i); } }
+                if engine-total == 0: engine-path := Field { width: drawer.room; hint: "D:\\Steam\\steamapps\\common\\wallpaper_engine"; label: @tr("Wallpaper Engine folder"); accepted(v) => { engine-connect(v); } cancelled => { keys.focus(); } text <=> path-keep.text; }
+                path-keep := Rectangle { height: 0px; property <string> text; }
+                if engine-total == 0: HorizontalLayout {
+                    height: 36px; spacing: 8px; alignment: start;
+                    Pill { strong: true; tone: accent; ink: tint; text: engine-busy ? @tr("Checking") : @tr("Connect"); clicked => { engine-connect(path-keep.text); } }
+                    Pill { text: @tr("Choose folder"); clicked => { engine-folder(); } }
+                }
+                HorizontalLayout {
+                    height: 36px; spacing: 8px; alignment: start;
+                    if engine-total == 0: Pill { text: @tr("How to find the folder"); clicked => { guide = true; } }
+                    if engine-total > engine.length: Pill { text: @tr("Show all"); clicked => { engine-more(); } }
+                    if engine-total > 0: Pill { text: @tr("Another folder"); clicked => { engine-folder(); } }
+                    if engine-total > 0: Pill { text: @tr("Disconnect"); clicked => { engine-drop(); } }
+                }
+
+                Head { text: @tr("Window"); }
+                Rectangle {
+                    width: drawer.room; height: 36px;
+                    for name[i] in [@tr("Regular"), @tr("Column"), @tr("Strip")]: Pill { x: i * (parent.width + 8px) / 3; width: (parent.width - 16px) / 3; text: name; strong: form == i; tone: accent; ink: tint; clicked => { fit(i); } }
+                }
+                Flip { width: drawer.room; text: @tr("Above other windows"); note: @tr("Handy for the strip and the column"); on: on-top; tone: accent; clicked => { flip-top(); } }
+                Flip { width: drawer.room; text: @tr("Work in the background"); note: @tr("The taskbar preview shows live wallpaper and the current track"); on: behind; tone: accent; clicked => { flip-behind(); } }
+
+                Head { text: @tr("Behavior"); }
+                Flip { width: drawer.room; text: @tr("Nonstop music"); note: @tr("When the list ends, similar tracks play"); on: radio; tone: accent; clicked => { flip-radio(); } }
+                Flip { width: drawer.room; text: @tr("Background follows the music"); note: @tr("Except pictures and videos"); on: pulse; tone: accent; clicked => { flip-pulse(); } }
+                Flip { width: drawer.room; text: @tr("Lite mode"); note: @tr("For weak devices: no background or animations"); on: Look.light; tone: accent; clicked => { flip-light(); } }
+
+                Head { text: @tr("Language"); }
+                HorizontalLayout {
+                    height: 32px; spacing: 8px; alignment: start;
+                    for l in [{ c: "", n: @tr("As in Windows") }, { c: "ru", n: "Русский" }, { c: "en", n: "English" }]: Chip { text: l.n; on: lang == l.c; tone: accent; ink: tint; clicked => { keys.focus(); pick-lang(l.c); } }
+                }
+
+                Head { text: @tr("Your build"); }
+                Small { width: drawer.room; text: @tr("Buttons, colors, keys and your own background are stored in the custom.json file next to the player. You can share it."); }
+                HorizontalLayout {
+                    height: 36px; spacing: 8px; alignment: start;
+                    Pill { text: @tr("Undo last change"); clicked => { custom-undo(); } }
+                    Pill { text: @tr("Standard look"); clicked => { custom-reset(); } }
+                }
+
+                Head { text: @tr("Keys"); }
+                for row in [
+                    { k: @tr("Space"), t: @tr("play or pause") }, { k: "Ctrl + ← →", t: @tr("previous and next track") }, { k: "Ctrl + ↑ ↓", t: @tr("volume") }, { k: @tr("Arrows, Enter"), t: @tr("move between covers and open them") },
+                    { k: "/", t: @tr("search") }, { k: "A", t: @tr("add to the last playlist") }, { k: "L", t: @tr("add to Favorites") }, { k: @tr("Right-click"), t: @tr("track menu") }, { k: "Ctrl + V", t: @tr("open a copied link") },
+                    { k: "F", t: @tr("big player") }, { k: "F11", t: @tr("full screen") }, { k: "W", t: @tr("window size: regular, column, strip") }, { k: "S, R, M", t: @tr("shuffle, repeat, mute") },
+                    { k: "B", t: @tr("change background") }, { k: "E", t: @tr("move buttons") }, { k: "C", t: @tr("assistant") }, { k: "1, 2", t: @tr("Home and My Music") }, { k: "F5", t: @tr("refresh") },
+                ]: HorizontalLayout {
+                    height: 22px; spacing: 10px;
+                    Text { width: min(128px, drawer.room * 0.36); text: row.k; font-size: 13px; font-weight: 600; color: white; vertical-alignment: center; overflow: elide; }
+                    Text { width: drawer.room - min(128px, drawer.room * 0.36) - 10px; text: row.t; font-size: 13px; color: #ffffffb0; vertical-alignment: center; overflow: elide; }
+                }
+                Rectangle { height: 6px; }
+                Small { width: drawer.room; font-size: 12px; color: #ffffff90; text: @tr("Lullaby SC {}. An open source project, not affiliated with SoundCloud.", version); }
+            }
+        }
+    }
+
+    // ---------- помощник ----------
+    chat := Chat {
+        open: helper-open && !arranging && form < 2; tone: accent; ink: tint; base: tint.darker(35%); room-w: root.width; room-h: root.height;
+        step: helper-step; brains: root.brains; name: helper-name; model: helper-model; note: helper-note; linking: helper-linking; wants-key: helper-wants-key; wants-address: helper-wants-address; has-site: helper-has-site;
+        busy: helper-busy; status: helper-status; lines: root.lines;
+        close => { talk(false); } pick(i) => { helper-pick(i); } check => { helper-check(); } connect(a, k) => { helper-connect(a, k); } site => { helper-site(); } change => { helper-change(); } copy => { helper-copy(); }
+        models(x, y) => { helper-models(x, y); } ask(t) => { helper-ask(t); } stop => { helper-stop(); }
+    }
+
+    Crop {
+        width: 100%; height: 100%; open: framing; source: backdrop; soft: view-soft; vx: view-x; vy: view-y; vw: view-w; vh: view-h; tone: accent; ink: tint; base: tint.darker(35%); zoom: frame-zoom; auto: frame-auto;
+        drag(x, y) => { frame-drag(x, y); } wheel(by, x, y) => { frame-wheel(by, x, y); } slide(v) => { frame-slide(v); } fit(w) => { keys.focus(); frame-fit(w); } finish(k) => { keys.focus(); frame-end(k); }
+    }
+    steps := Guide { open: guide; tone: accent; ink: tint; base: tint.darker(35%); close => { guide = false; keys.focus(); } choose => { guide = false; engine-folder(); } }
+    Popover {
+        kind: pop; title: pop-title; text: pop-text; items: pop-items; at-x: pop-x; at-y: pop-y; tone: accent; ink: tint; base: tint.darker(35%);
+        pick(i) => { keys.focus(); pop-pick(i); } named(t) => { keys.focus(); pop-name(t); } closed => { keys.focus(); pop-close(); }
+    }
+
+    // ---------- вход: пока его нет, поверх всего стоит этот экран ----------
+    if gate > 0: Gate {
+        width: 100%; height: 100%; state: gate; door: root.door; lost: gate-lost; why: gate-why; note: gate-note; strip: form == 2; wide: gate-wide; tree: festive; tone: accent; ink: tint; base: tint.darker(35%);
+        card-x: door-x; card-y: door-y; card-w: door-w; card-h: door-h;
+        has-back: has-backdrop; source: backdrop; soft: view-soft; vx: view-x; vy: view-y; vw: view-w; vh: view-h;
+        again => { keys.focus(); gate-again(); } grow => { keys.focus(); fit(0); }
+    }
+
+    // Короткое сообщение. В большом плеере внизу кнопки, поэтому там оно появляется сверху.
+    toast := Rectangle {
+        property <bool> told: form == 2 && (root.height > 150px || root.width >= 230px);
+        property <bool> on: message != "" && !told;
+        property <bool> up: sheet-open || guide || framing || gate > 0 || (form == 1 && (panel || helper-open));
+        property <length> room: root.width - (form == 2 ? 12px : 32px) - 36px - (message-action != "" ? act.preferred-width + 20px : 0px);
+        x: (root.width - self.width) / 2; width: note.width + 36px + (message-action != "" ? act.preferred-width + 20px : 0px); height: min(root.height - 8px, note.preferred-height + (form == 2 ? 12px : 24px));
+        y: form == 2 ? (root.height - self.height) / 2 : up ? 9px - (on ? 0px : 12px) : max(8px, area-y + area-h - self.height - 14px) + (on ? 0px : 12px);
+        border-radius: min(22px, self.height / 2); background: white; opacity: on ? 1 : 0; visible: self.opacity > 0; clip: true;
+        animate opacity, y { duration: 200ms; easing: ease-out; }
+        TouchArea { enabled: toast.on; }
+        note := Text { x: 18px; width: min(self.preferred-width, max(40px, toast.room)); wrap: word-wrap; text: message; color: #1c1c22; font-size: form == 2 ? 13px : 14px; font-weight: 600; }
+        if message-action != "": TouchArea { x: parent.width - act.preferred-width - 26px; width: act.preferred-width + 20px; mouse-cursor: pointer; accessible-role: button; accessible-label: message-action; accessible-action-default => { message-do(); } clicked => { keys.focus(); message-do(); } }
+        act := Text { x: parent.width - self.preferred-width - 18px; visible: message-action != ""; text: message-action; color: #5b3fc4; font-size: 14px; font-weight: 700; }
+    }
+    // Подпись к кнопке появляется, если задержать курсор.
+    Rectangle {
+        property <bool> on: Look.tip != "" && !arranging && !panel && !framing && pop == 0;
+        x: clamp(Look.tip-x - self.width / 2, 8px, max(8px, root.width - self.width - 8px)); y: form == 2 ? 3px : Look.tip-y > root.height / 2 ? Look.tip-y - 34px : Look.tip-y + 48px;
+        width: min(root.width - 16px, tip-text.preferred-width + 20px); height: 26px; border-radius: min(13px, Look.r(1.3)); background: #101014e8; visible: self.opacity > 0; opacity: on && (form < 2 || root.height > 150px) ? 1 : 0;
+        animate opacity { delay: on ? 450ms : 0ms; duration: 120ms; }
+        tip-text := Text { width: min(self.preferred-width, parent.width - 12px); text: Look.tip; font-size: 12.5px; color: white; overflow: elide; }
+    }
+    changed width => { resized(); }
+    changed height => { resized(); }
+    init => { keys.focus(); toned(want-tint, want-accent); }
+}

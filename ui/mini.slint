@@ -1,0 +1,63 @@
+// Маленькое окно: полоска внизу экрана или квадратик в углу. Лишнее прячется само, пока не станет просторнее.
+import { Track, Look, Art, IconButton, Icons, Bar, Mark } from "kit.slint";
+
+export component Mini inherits Rectangle {
+    in property <Track> now;
+    in property <bool> some;
+    in property <bool> playing;
+    in property <bool> waiting;
+    in property <float> progress;
+    in property <color> tone;
+    in property <color> ink;
+    in property <bool> tree;
+    callback toggle;
+    callback next;
+    callback prev;
+    callback add;
+    callback grow;
+    callback seek(float);
+    callback louder(float);
+    // Сообщение показываем на месте названия: всплывающее закрыло бы кнопки.
+    in property <string> note;
+    callback note-do;
+
+    property <bool> bar: self.height <= 150px;
+    property <bool> wide: !bar && self.width > self.height * 1.35;
+    property <length> pad: bar ? 8px : 14px;
+    property <length> art-s: bar ? min(self.height - 16px, self.width * 0.42) : wide ? min(self.height - 2 * pad, self.width * 0.5) : max(40px, min(self.width - 2 * pad, self.height - 144px));
+    property <length> text-x: bar || wide ? pad + art-s + 12px : pad;
+    // Кнопки справа в полоске: сначала пауза, потом остальное, если хватает места.
+    property <length> hold: 40px;
+    property <int> fit: bar ? clamp(floor((self.width - art-s - 2 * pad - 12px - (self.width < 230px ? 0px : 110px)) / hold), 1, 5) : 5;
+    property <length> keys-x: self.width - pad - fit * hold;
+
+    TouchArea { double-clicked => { root.grow(); } scroll-event(e) => { root.louder(e.delta-y / 60px * 0.04); accept } }
+    Art {
+        x: bar || wide ? pad : (root.width - art-s) / 2; y: bar || wide ? (root.height - art-s) / 2 : pad; width: art-s; height: art-s; radius: Look.r(bar ? 0.7 : 1.2); source: now.art; ready: now.has-art;
+        if !root.some: Mark { tree: root.tree; tone: #ffffff90; size: art-s * 0.42; }
+        TouchArea { mouse-cursor: pointer; clicked => { root.toggle(); } double-clicked => { root.grow(); } scroll-event(e) => { root.louder(e.delta-y / 60px * 0.04); accept } }
+    }
+    property <length> words-w: max(0px, bar ? keys-x - text-x - 8px : wide ? root.width - text-x - pad : root.width - 2 * pad);
+    property <length> words-y: bar ? root.height / 2 - 19px : wide ? max(pad, root.height / 2 - 62px) : pad + art-s + 12px;
+    if words-w > 44px: Rectangle {
+        x: text-x; y: words-y; width: words-w; height: 40px;
+        if root.note != "": Text { y: 1px; width: 100%; height: 38px; text: root.note; wrap: word-wrap; overflow: elide; font-size: 12.5px; font-weight: 600; color: root.tone; vertical-alignment: center; horizontal-alignment: bar || wide ? left : center; }
+        if root.note != "": TouchArea { mouse-cursor: pointer; clicked => { root.note-do(); } scroll-event(e) => { root.louder(e.delta-y / 60px * 0.04); accept } }
+        Text { visible: root.note == ""; y: 0; width: 100%; text: root.some ? now.title : @tr("Nothing is playing"); font-size: 14px; font-weight: 600; color: white; overflow: elide; horizontal-alignment: bar || wide ? left : center; }
+        Text { visible: root.note == ""; y: 20px; width: 100%; text: root.some ? now.artist : @tr("Press Space to start"); font-size: 12.5px; color: #ffffffb0; overflow: elide; horizontal-alignment: bar || wide ? left : center; }
+    }
+    if !bar: Bar { x: text-x; y: words-y + 46px; width: words-w; height: 18px; label: @tr("Seek"); value: progress; tone: root.tone; picked(v) => { root.seek(v); } nudged(v) => { root.louder(v * 0.04); } }
+    if bar: Rectangle { x: 0; y: parent.height - 3px; width: parent.width; height: 3px; background: #ffffff24; Rectangle { x: 0; width: parent.width * clamp(progress, 0, 1); background: root.tone; } }
+
+    row := Rectangle {
+        property <length> gap: bar ? hold : min(48px, words-w / 5);
+        property <int> n: bar ? fit : words-w < 180px ? 3 : 5;
+        x: bar ? keys-x : text-x + (words-w - n * gap) / 2; y: bar ? (root.height - 40px) / 2 : words-y + 68px; width: n * gap; height: 40px;
+        // Порядок слева направо: назад, пауза, вперед, в плейлист, развернуть.
+        if row.n >= 3: IconButton { x: 0; width: min(40px, row.gap); label: @tr("Previous track"); icon: Icons.prev; clicked => { root.prev(); } }
+        IconButton { x: row.n >= 3 ? row.gap : 0px; width: min(40px, row.gap); disc: root.tone; tone: root.ink; icon-size: 17px; opacity: waiting ? 0.6 : 1; label: playing ? @tr("Pause") : @tr("Play"); icon: playing ? Icons.pause : Icons.play; clicked => { root.toggle(); } }
+        if row.n >= 2: IconButton { x: (row.n >= 3 ? 2 : 1) * row.gap; width: min(40px, row.gap); label: @tr("Next track"); icon: Icons.next; clicked => { root.next(); } }
+        if row.n >= 4: IconButton { x: 3 * row.gap; width: min(40px, row.gap); label: @tr("Add to playlist"); line: true; icon: Icons.add; clicked => { root.add(); } }
+        if row.n >= 5: IconButton { x: 4 * row.gap; width: min(40px, row.gap); label: @tr("Full window"); line: true; icon-size: 16px; icon: "M14 4h6v6 M20 4l-7 7 M10 20H4v-6 M4 20l7-7"; clicked => { root.grow(); } }
+    }
+}

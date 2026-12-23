@@ -1,0 +1,21 @@
+# сборка
+/target/
+/release/
+*.exe
+*.pdb
+__pycache__/
+
+# личное: настройки, музыка и следы работы плеера, запущенного из этой папки
+/settings.json
+/custom.json
+/custom.history.json
+/frames.json
+/last.json
+/now.json
+/do.json
+/collected.json
+/playlists*.json
+/links.txt
+/crash.txt
+/*.log
+.env
